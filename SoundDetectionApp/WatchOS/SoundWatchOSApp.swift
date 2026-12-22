@@ -1,9 +1,9 @@
 import SwiftUI
 
-@main struct SoundWatchOSApp: App {
-    var body: some Scene {
-        WindowGroup {
-          
-        }
-    }
-}
+//@main struct SoundWatchOSApp: App {
+//    var body: some Scene {
+//        WindowGroup {
+ //
+ //       }
+ //   }
+//}
