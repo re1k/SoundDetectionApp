@@ -1,39 +1,71 @@
+//
+//  Colors.swift
+//  SoundDetectionApp — IPhone/DesignSystem
+//
+//  الباليت المعتمدة: قاعدة 60 / 30 / 10 والألوان الثانوية.
+//
+
 import SwiftUI
 
 enum AppColors {
 
-    // MARK: - Main Colors
+    // MARK: - الألوان الرئيسية (60 / 30 / 10)
 
-    static let teal = Color(hex: "00777D")
-    static let background = Color(hex: "F4FAFA")
+    static let teal = Color(hex: "00696F")              // 10% الأزرار والتوقل والخيار المحدد
+    static let surface = Color(hex: "D5F2F3")           // 30% مساحة الفيديو والمعاينة والأقسام
+    static let background = Color(hex: "F6FBFB")        // 60% خلفية الصفحات
     static let cardBackground = Color.white
 
-    // MARK: - Preview Colors
+    // MARK: - ألوان ثانوية (خلفية الكرت + لون الأيقونة والنص فوقها)
 
-    static let previewBackground = Color(hex: "D6F2F3")
+    static let orange = Color(hex: "FFCFAF")
+    static let orangeIcon = Color(hex: "7A2C00")
 
-    // MARK: - Watch Colors
+    static let yellow = Color(hex: "EBDB9E")
+    static let yellowIcon = Color(hex: "624200")
 
-    static let watchBlue = Color(hex: "A8E0F5")
-    static let watchOrange = Color(hex: "FFC9AC")
-    static let watchPurple = Color(hex: "DFC3FF")
-    static let watchGreen = Color(hex: "B6E4BB")
+    static let green = Color(hex: "C1E7C1")
+    static let greenIcon = Color(hex: "045815")
 
-    static let watchColors: [Color] = [
-        watchBlue,
-        watchOrange,
-        watchPurple,
-        watchGreen
-    ]
+    static let purple = Color(hex: "E5D0FF")
+    static let purpleIcon = Color(hex: "592F80")
 
-    // MARK: - Text Colors
+    static let blue = Color(hex: "BAE0FF")
+    static let blueIcon = Color(hex: "004B80")
+
+    static let gray = Color(hex: "D6DBE3")
+    static let grayIcon = Color(hex: "414853")
+
+    static let navy = Color(hex: "7CC0D1")
+    static let navyIcon = Color(hex: "194E5C")
+
+    static let red = Color(hex: "E35A58")               // الإنذار المبكر فقط
+    static let redIcon = Color.white
+
+    // MARK: - ألوان النص
 
     static let primaryText = Color(hex: "444444")
-    static let watchText = Color(hex: "00568A")
+    static let watchText = blueIcon
 
-    // MARK: - Other Colors
+    // MARK: - ألوان أخرى
 
-    static let lightTeal = Color(hex: "D6E9E9")
+    static let lightTeal = Color(hex: "D6E9E9")         // التوقل وهو متوقف
+
+    // MARK: - أسماء قديمة
+    // تبقى عشان ما ينكسر كود زميلاتكم. تشير لنفس ألوان الباليت الجديدة.
+
+    static let previewBackground = surface
+    static let watchBlue = blue
+    static let watchOrange = orange
+    static let watchPurple = purple
+    static let watchGreen = green
+
+    static let watchColors: [Color] = [
+        blue,
+        orange,
+        purple,
+        green
+    ]
 }
 
 // MARK: - HEX Color Extension
