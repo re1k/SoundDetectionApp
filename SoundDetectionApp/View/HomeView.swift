@@ -67,11 +67,8 @@ struct HomeView: View {
                               icon: Image(systemName: "exclamationmark.triangle.fill"),
                               background: AppColors.red, iconColor: AppColors.redIcon)
 
-                    AlertCard(name: "انتهى الغسيل",
-                              icon: Image(systemName: "washer.fill"),
-                              background: AppColors.navy, iconColor: AppColors.navyIcon)
-
-                    AlertCard(name: "تنبيه الفرن",
+                   
+                    AlertCard(name: "المايكرويف",
                               icon: Image(systemName: "microwave.fill"),
                               background: AppColors.gray, iconColor: AppColors.grayIcon)
                 }
