@@ -1,10 +1,5 @@
+// Target: iPhone only
 import SwiftUI
-
-// MARK: - Models
-enum AlertIcon: Hashable {
-    case symbol(String)
-    case trainDoor
-}
 
 // MARK: - Edit Alert Screen
 
@@ -41,18 +36,14 @@ struct EditSoundView: View {
         Color(hex: "FFC1D6")
     ]
     
-    private let icons: [AlertIcon] = [
-        // Page 1
-        .symbol("questionmark.square"),
-        .symbol("airplane.departure"),
-        .symbol("airplane.arrival"),
-        .trainDoor,
-        .symbol("shippingbox.fill"),
-        // Page 2 (placeholders)
-        .symbol("bell.fill"),
-        .symbol("car.fill"),
-        .symbol("house.fill")
-    ]
+    // Icons are in AlertSettings.swift, shared with the watch
+    private let icons = AlertIcon.all
+
+    // Which alert this screen edits (must match the watch)
+    private let alertID = "calling"
+
+    // Needed to turn a Color into something we can save
+    @Environment(\.self) private var environment
     
     // MARK: - THE EDIT PAGE
     var body: some View {
@@ -74,8 +65,31 @@ struct EditSoundView: View {
         }
         .environment(\.layoutDirection, .rightToLeft)
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear(perform: load)   // show the saved choices
     }
     
+    // MARK: - Load and Save
+
+    // Put the saved choices back on the screen
+    private func load() {
+        guard let saved = AlertSettings.loadAll()[alertID] else { return }
+        selectedPattern = saved.pattern
+        selectedIcon = saved.icon
+        strength = saved.strength
+        selectedColor = colors.firstIndex { $0.resolve(in: environment) == saved.color } ?? 3
+    }
+
+    // Save the choices and send them to the watch
+    private func save() {
+        let settings = AlertSettings(
+            pattern: selectedPattern,
+            icon: selectedIcon,
+            color: colors[selectedColor].resolve(in: environment),
+            strength: strength
+        )
+        PhoneSync.shared.save(settings, for: alertID)
+    }
+
     // MARK: - Header
     private var header: some View {
         ZStack {
@@ -311,7 +325,7 @@ struct EditSoundView: View {
     
     private var saveButton: some View {
         Button {
-            // TODO: save the alert settings
+            save()
             dismiss()
         } label: {
             HStack(spacing: AppDesign.Spacing.small) {
@@ -395,30 +409,6 @@ private struct WaveformIcon: View {
                     .frame(width: 2, height: heights[index])
             }
         }
-    }
-}
-
-// MARK: - Alert Icon
-private struct AlertIconView: View {
-
-    let icon: AlertIcon
-
-    var body: some View {
-        Group {
-            switch icon {
-            case .symbol(let name):
-                Image(systemName: name)
-
-            case .trainDoor:
-                HStack(alignment: .bottom, spacing: 1) {
-                    Image(systemName: "door.left.hand.closed")
-                    Image(systemName: "tram.fill")
-                        .scaleEffect(0.65, anchor: .bottom)
-                }
-            }
-        }
-        // Keep the artwork from being mirrored.
-        .environment(\.layoutDirection, .leftToRight)
     }
 }
 

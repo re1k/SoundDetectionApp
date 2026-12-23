@@ -23,6 +23,7 @@
           "inclusions": [
             "DesignSystem/Colors.swift",
             "DesignSystem/Fonts.swift",
+            "Model/AlertSettings.swift",
           ],
         },
       ],
