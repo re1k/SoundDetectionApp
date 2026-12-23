@@ -1,18 +1,203 @@
 //
-//  logo.swift
-//  SoundDetectionApp
+//  LogoView.swift
+//  SoundDetectionApp — IPhone/DesignSystem
 //
-//  Created by Ghaida on 14/07/1448 AH.
+//  شعار التطبيق مرسوم بالكود، مع أنيميشن اختياري لشاشة البداية.
+//
+//  ثابت:      LogoView().frame(width: 200)
+//  متحرك:     LogoView(animated: true).frame(width: 240)
 //
 
 import SwiftUI
 
-struct logo: View {
+// MARK: - الشعار
+
+struct LogoView: View {
+
+    var animated = false
+
+    // ألوان الشعار
+    var earColor: Color = AppColors.teal
+    var darkColor: Color = Color(hex: "092728")
+    var lightColor: Color = Color(hex: "7FC4C6")
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // كم انرسم من كل جزء: 0 ما بدأ، 1 اكتمل
+    @State private var ear: CGFloat
+    @State private var question: CGFloat
+    @State private var sound: CGFloat
+    @State private var vibration: CGFloat
+    @State private var smallVibration: CGFloat
+    @State private var shake: CGFloat = 0     // حركة الاهتزاز يمين ويسار
+    @State private var buzz = 0               // يشغّل رجفة الجوال
+
+    init(animated: Bool = false,
+         earColor: Color = AppColors.teal,
+         darkColor: Color = Color(hex: "092728"),
+         lightColor: Color = Color(hex: "7FC4C6")) {
+        self.animated = animated
+        self.earColor = earColor
+        self.darkColor = darkColor
+        self.lightColor = lightColor
+        let start: CGFloat = animated ? 0 : 1
+        _ear = State(initialValue: start)
+        _question = State(initialValue: start)
+        _sound = State(initialValue: start)
+        _vibration = State(initialValue: start)
+        _smallVibration = State(initialValue: start)
+    }
+
     var body: some View {
-        Text(/*@START_MENU_TOKEN@*/"Hello, World!"/*@END_MENU_TOKEN@*/)
+        GeometryReader { geo in
+            let s = LogoPart.scale(for: geo.size)
+
+            ZStack {
+                stroke(.sound, lightColor, sound, s)
+                stroke(.question, darkColor, question, s)
+                stroke(.ear, earColor, ear, s)
+                Group {
+                    stroke(.vibration, darkColor, vibration, s)
+                    stroke(.smallVibration, lightColor, smallVibration, s)
+                }
+                .offset(x: shake * s)
+            }
+        }
+        .aspectRatio(LogoPart.width / LogoPart.height, contentMode: .fit)
+        .sensoryFeedback(.impact(weight: .medium), trigger: buzz)
+        .accessibilityElement()
+        .accessibilityLabel("شعار التطبيق")
+        .accessibilityAddTraits(.isImage)
+        .task {
+            guard animated else { return }
+            await play()
+        }
+    }
+
+    private func stroke(_ part: LogoPart, _ color: Color, _ progress: CGFloat, _ s: CGFloat) -> some View {
+        LogoPartShape(part: part)
+            .trim(from: 0, to: progress)
+            .stroke(color, style: StrokeStyle(lineWidth: part.lineWidth * s,
+                                              lineCap: .round, lineJoin: .round))
+    }
+
+    // MARK: الأنيميشن
+
+    private func play() async {
+        // إذا المستخدم مفعّل "تقليل الحركة"، يطلع الشعار كامل بدون حركة
+        if reduceMotion {
+            ear = 1; question = 1; sound = 1; vibration = 1; smallVibration = 1
+            return
+        }
+
+        // ١. الأذن تنرسم
+        withAnimation(.easeInOut(duration: 0.9)) { ear = 1 }
+        await wait(0.5)
+
+        // ٢. علامة الاستفهام
+        withAnimation(.easeOut(duration: 0.5)) { question = 1 }
+        await wait(0.4)
+
+        // ٣. موجات الصوت، وحدة ورا الثانية
+        withAnimation(.easeOut(duration: 0.5)) { sound = 1 }
+        await wait(0.45)
+
+        // ٤. الاهتزاز
+        withAnimation(.easeOut(duration: 0.3)) { vibration = 1 }
+        await wait(0.2)
+        withAnimation(.easeOut(duration: 0.25)) { smallVibration = 1 }
+        await wait(0.2)
+
+        // ٥. يهتز يمين ويسار مع رجفة في الجوال
+        buzz += 1
+        for i in 0..<6 {
+            withAnimation(.linear(duration: 0.05)) { shake = i.isMultiple(of: 2) ? 8 : -8 }
+            await wait(0.05)
+        }
+        withAnimation(.spring(duration: 0.2)) { shake = 0 }
+    }
+
+    private func wait(_ seconds: Double) async {
+        try? await Task.sleep(for: .seconds(seconds))
     }
 }
 
-#Preview {
-    logo()
+// MARK: - أجزاء الرسمة
+
+private enum LogoPart {
+    case sound, question, ear, vibration, smallVibration
+
+    // مقاس الرسمة الأصلي
+    static let originX: CGFloat = 90
+    static let originY: CGFloat = 120
+    static let width: CGFloat = 710
+    static let height: CGFloat = 430
+
+    static func scale(for size: CGSize) -> CGFloat {
+        min(size.width / width, size.height / height)
+    }
+
+    var lineWidth: CGFloat {
+        switch self {
+        case .sound: 30
+        case .question, .vibration: 32
+        case .ear: 38
+        case .smallVibration: 28
+        }
+    }
+
+    var path: Path {
+        var p = Path()
+        switch self {
+        case .sound:
+            for (x, top, bottom) in [(118.0, 316.0, 345.0), (172, 270, 396), (227, 295, 370), (281, 252, 412)] {
+                p.move(to: CGPoint(x: x, y: top))
+                p.addLine(to: CGPoint(x: x, y: bottom))
+            }
+        case .question:
+            p.move(to: CGPoint(x: 406, y: 280))
+            p.addCurve(to: CGPoint(x: 450, y: 237), control1: CGPoint(x: 404, y: 252), control2: CGPoint(x: 426, y: 236))
+            p.addCurve(to: CGPoint(x: 494, y: 288), control1: CGPoint(x: 478, y: 238), control2: CGPoint(x: 497, y: 258))
+            p.addCurve(to: CGPoint(x: 455, y: 373), control1: CGPoint(x: 492, y: 318), control2: CGPoint(x: 468, y: 335))
+        case .ear:
+            p.move(to: CGPoint(x: 333, y: 242))
+            p.addCurve(to: CGPoint(x: 438, y: 152), control1: CGPoint(x: 326, y: 192), control2: CGPoint(x: 375, y: 152))
+            p.addCurve(to: CGPoint(x: 562, y: 266), control1: CGPoint(x: 508, y: 152), control2: CGPoint(x: 562, y: 200))
+            p.addCurve(to: CGPoint(x: 500, y: 408), control1: CGPoint(x: 562, y: 330), control2: CGPoint(x: 520, y: 368))
+            p.addCurve(to: CGPoint(x: 436, y: 512), control1: CGPoint(x: 482, y: 446), control2: CGPoint(x: 486, y: 498))
+            p.addLine(to: CGPoint(x: 392, y: 512))
+        case .vibration:
+            p.addLines([CGPoint(x: 622, y: 238), CGPoint(x: 672, y: 284), CGPoint(x: 622, y: 330),
+                        CGPoint(x: 672, y: 376), CGPoint(x: 622, y: 422)])
+        case .smallVibration:
+            p.addLines([CGPoint(x: 734, y: 288), CGPoint(x: 768, y: 310), CGPoint(x: 736, y: 330),
+                        CGPoint(x: 768, y: 352), CGPoint(x: 734, y: 374)])
+        }
+        return p
+    }
+}
+
+private struct LogoPartShape: Shape {
+    let part: LogoPart
+
+    func path(in rect: CGRect) -> Path {
+        let s = LogoPart.scale(for: rect.size)
+        let move = CGAffineTransform(translationX: -LogoPart.originX, y: -LogoPart.originY)
+            .concatenating(CGAffineTransform(scaleX: s, y: s))
+        return part.path.applying(move)
+    }
+}
+
+// MARK: - المعاينة
+
+#Preview("ثابت") {
+    LogoView()
+        .frame(width: 260)
+        .padding()
+}
+
+#Preview("متحرك") {
+    LogoView(animated: true)
+        .frame(width: 260)
+        .padding()
 }
