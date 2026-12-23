@@ -1,0 +1,76 @@
+//
+//  AlertKind.swift
+//  SoundDetectionApp
+//
+//  Created by Reem Alharbi on 15/07/1448 AH.
+//
+
+
+// Target: Watch only
+import SwiftUI
+
+// All the alerts, with their normal look.
+// The names must match the `key` values on the phone.
+enum AlertKind: String, CaseIterable, Identifiable {
+    case adhan, iqama, metro, calling, doorbell, danger, microwave
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .adhan:     "وقت الأذان"
+        case .iqama:     "وقت الإقامة"
+        case .metro:     "تُغلق الأبواب"
+        case .calling:   "شخص يناديك"
+        case .doorbell:  "جرس المنزل"
+        case .danger:    "الإنذار المبكر"
+        case .microwave: "المايكرويف"
+        }
+    }
+
+    // Same colors as the home cards on the phone
+    var background: Color {
+        switch self {
+        case .adhan:     AppColors.yellow
+        case .iqama:     AppColors.green
+        case .metro:     AppColors.purple
+        case .calling:   AppColors.blue
+        case .doorbell:  AppColors.orange
+        case .danger:    AppColors.red
+        case .microwave: AppColors.gray
+        }
+    }
+
+    var foreground: Color {
+        switch self {
+        case .adhan:     AppColors.yellowIcon
+        case .iqama:     AppColors.greenIcon
+        case .metro:     AppColors.purpleIcon
+        case .calling:   AppColors.blueIcon
+        case .doorbell:  AppColors.orangeIcon
+        case .danger:    AppColors.redIcon
+        case .microwave: AppColors.grayIcon
+        }
+    }
+
+    var icon: AlertIcon {
+        switch self {
+        case .adhan, .iqama: .asset("mecca")
+        case .metro:         .trainDoor
+        case .calling:       .symbol("person.wave.2.fill")
+        case .doorbell:      .symbol("bell.and.waves.left.and.right.fill")
+        case .danger:        .symbol("exclamationmark.triangle.fill")
+        case .microwave:     .symbol("microwave.fill")
+        }
+    }
+
+    // How many times to vibrate if the user didn't choose
+    var repeats: Int {
+        switch self {
+        case .danger:                        5
+        case .metro:                         3
+        case .calling, .doorbell, .microwave: 2
+        case .adhan, .iqama:                 1
+        }
+    }
+}
