@@ -1,12 +1,13 @@
 // Target: iPhone AND Watch (check both)
 import SwiftUI
 
-// What the user chose for one alert
+// What the user chose for one alert. This is what the watch receives.
 struct AlertSettings: Codable {
     var pattern: Int            // which vibration button (0 to 5)
     var icon: Int               // position in AlertIcon.all
     var color: Color.Resolved   // a color we can save and send
     var strength: Double        // slider value (0 to 1)
+    var title: String?   // optional, so old saved settings still load
 
     // Read the saved settings of all alerts, by alert name
     static func loadAll() -> [String: AlertSettings] {
@@ -22,34 +23,15 @@ enum AlertIcon: Hashable {
     case symbol(String)   // an Apple SF Symbol
     case trainDoor        // our door + train drawing
 
+    // Only ADD to the end: saved settings remember the position
     static let all: [AlertIcon] = [
-        .symbol("person.wave.2.fill"),                  // calling
-        .symbol("exclamationmark.triangle.fill"),       // danger
-        .symbol("washer.fill"),                         // laundry
-        .symbol("microwave.fill"),                      // microwave
-        .trainDoor,                                     // metro
-        .symbol("bell.and.waves.left.and.right.fill"),  // doorbell
-        .symbol("car.fill")                             // car
+        .symbol("person.wave.2.fill"),                  // 0 calling
+        .symbol("exclamationmark.triangle.fill"),       // 1 danger
+        .symbol("washer.fill"),                         // 2 laundry
+        .symbol("microwave.fill"),                      // 3 microwave
+        .trainDoor,                                     // 4 metro
+        .symbol("bell.and.waves.left.and.right.fill"),  // 5 doorbell
+        .symbol("car.fill"),                            // 6 car
+        .symbol("mecca")                                // 7 adhan and iqama
     ]
-}
-
-// Draws one icon
-struct AlertIconView: View {
-    let icon: AlertIcon
-
-    var body: some View {
-        Group {
-            switch icon {
-            case .symbol(let name):
-                Image(systemName: name)
-            case .trainDoor:
-                HStack(alignment: .bottom, spacing: 1) {
-                    Image(systemName: "door.left.hand.closed")
-                    Image(systemName: "tram.fill").scaleEffect(0.65, anchor: .bottom)
-                }
-            }
-        }
-        // Don't mirror the drawing in Arabic
-        .environment(\.layoutDirection, .leftToRight)
-    }
 }

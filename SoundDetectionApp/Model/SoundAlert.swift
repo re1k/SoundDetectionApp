@@ -28,7 +28,7 @@ final class SoundAlert {
         self.isOn = true
         self.pattern = 0
         self.iconIndex = iconIndex
-        self.colorIndex = 3
+        self.colorIndex = -1   // -1 = same color as the home card
         self.strength = 0.63
     }
 

@@ -2,6 +2,7 @@ import SwiftUI
 import PhotosUI
 
 struct AddSoundView: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var strength = 0.6
     @State private var selectedPattern = 0
     @State private var selectedColor = 3
@@ -91,33 +92,34 @@ struct AddSoundView: View {
 
             HStack {
                 Button {
-                    // رجوع
+                    dismiss()
                 } label: {
                     Image(systemName: "chevron.backward")
-                        .font(.title3)
-                        .foregroundColor(.black)
-                        .frame(width: 46, height: 46)
-                        .background(Circle().fill(AppColors.cardBackground))
-                        .shadow(color: .black.opacity(0.08), radius: 8)
+                        .font(.system(size: AppDesign.FontSize.medium, weight: .medium))
+                        .foregroundStyle(AppColors.teal)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                        .glassEffect(.regular.interactive(), in: Circle())
                 }
                 .accessibilityLabel("رجوع")
 
                 Spacer()
 
                 Button {
-                    // تشغيل الشرح
+                    // TODO: play the explanation video
                 } label: {
-                    HStack(spacing: 14) {
+                    HStack(spacing: AppDesign.Spacing.medium) {
                         Image(systemName: "play.fill")
-                            .foregroundColor(teal)
+                            .font(.system(size: AppDesign.FontSize.regular))
+                            .foregroundStyle(AppColors.teal)
+                        
                         Text("شرح")
-                            .font(.subheadline.bold())
-                            .foregroundColor(AppColors.primaryText)
+                            .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                            .foregroundStyle(.black)
                     }
-                    .padding(.horizontal, 18)
-                    .frame(height: 44)
-                    .background(Capsule().fill(AppColors.cardBackground))
-                    .shadow(color: .black.opacity(0.08), radius: 8)
+                    .frame(width: 88, height: 40)
+                    .contentShape(Capsule())
+                    .glassEffect(.regular.interactive(), in: Capsule())
                 }
             }
         }

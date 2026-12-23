@@ -1,11 +1,3 @@
-//
-//  SampleData.swift
-//  SoundDetectionApp
-//
-//  Created by Reem Alharbi on 15/07/1448 AH.
-//
-
-
 // Target: iPhone only
 // Test data. Remove it from the App file before releasing.
 import SwiftData
@@ -35,9 +27,9 @@ enum SampleData {
             "iqama":     (1, 1, 0.55, true),
             "metro":     (2, 2, 0.80, false),
             "calling":   (3, 3, 0.63, true),
-            "doorbell":  (4, 0, 0.30, true),
-            "danger":    (5, 1, 1.00, true),
-            "microwave": (1, 2, 0.20, false)
+            "doorbell":  (4, 4, 0.30, true),
+            "danger":    (5, 5, 1.00, true),
+            "microwave": (1, 6, 0.20, false)
         ]
 
         for alert in SoundAlert.defaults() {

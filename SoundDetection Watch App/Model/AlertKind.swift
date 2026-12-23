@@ -1,11 +1,3 @@
-//
-//  AlertKind.swift
-//  SoundDetectionApp
-//
-//  Created by Reem Alharbi on 15/07/1448 AH.
-//
-
-
 // Target: Watch only
 import SwiftUI
 
@@ -55,7 +47,7 @@ enum AlertKind: String, CaseIterable, Identifiable {
 
     var icon: AlertIcon {
         switch self {
-        case .adhan, .iqama: .asset("mecca")
+        case .adhan, .iqama: .symbol("mecca")
         case .metro:         .trainDoor
         case .calling:       .symbol("person.wave.2.fill")
         case .doorbell:      .symbol("bell.and.waves.left.and.right.fill")
