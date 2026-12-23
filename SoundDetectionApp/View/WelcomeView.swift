@@ -64,10 +64,10 @@ private struct SplashBackground: View {
             // ٢. الهالة الزرقاء حول المركز
             RadialGradient(
                 stops: [
-                    .init(color: AppColors.background, location: 0.0),
+                    .init(color: AppColors.background, location: 0.2),
                     .init(color: AppColors.background, location: 0.32),
-                    .init(color: AppColors.blue.opacity(0.85), location: 0.62),
-                    .init(color: AppColors.blue.opacity(0.0), location: 1.0)
+                    .init(color: AppColors.surface.opacity(0.90), location: 0.62),
+                    .init(color: AppColors.blue.opacity(0.3), location: 1.0)
                 ],
                 center: UnitPoint(x: 0.5, y: 0.45),
                 startRadius: 0,
