@@ -1,0 +1,71 @@
+{
+ "input": {
+  "sample_rate": 16000,
+  "window_samples": 15600,
+  "hop_samples": 7800,
+  "dtype": "float32",
+  "range": [
+   -1,
+   1
+  ],
+  "channels": 1
+ },
+ "outputs": {
+  "custom_scores": [
+   "background",
+   "call",
+   "doorbell",
+   "metro_door",
+   "microwave"
+  ],
+  "yamnet_scores": "521 AudioSet classes"
+ },
+ "custom_rules": {
+  "call": {
+   "threshold": 0.7,
+   "consecutive": 2,
+   "cooldown_seconds": 600,
+   "note": "only near prayer times (Umm al-Qura); off inside the metro: ride noise scores up to 0.97"
+  },
+  "metro_door": {
+   "threshold": 0.9,
+   "consecutive": 1,
+   "note": "experimental; only near stations (geofence)"
+  },
+  "microwave": {
+   "threshold": 0.6,
+   "consecutive": 2,
+   "note": "experimental"
+  },
+  "doorbell": {
+   "threshold": 0.95,
+   "consecutive": 1,
+   "note": "experimental, weak (CV P0.55 R0.48); a ring is ~1 s so one window"
+  }
+ },
+ "yamnet_alarm": {
+  "classes": [
+   "Alarm",
+   "Siren",
+   "Civil defense siren",
+   "Smoke detector, smoke alarm",
+   "Fire alarm"
+  ],
+  "indices": [
+   382,
+   390,
+   391,
+   393,
+   394
+  ],
+  "threshold": 0.5,
+  "consecutive": 2,
+  "suppress_if": {
+   "class": "call",
+   "above": 0.5
+  },
+  "note": "YAMNet hears the adhan as a siren: mute alarm while call is likely"
+ },
+ "cooldown_seconds": 60,
+ "select_tf_ops": false
+}
