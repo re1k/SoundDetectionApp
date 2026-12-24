@@ -41,7 +41,6 @@ enum AlertOptions {
 
     // أول 5 في الصفحة الأولى
     static let icons: [AddIconOption] = [
-        AddIconOption(symbol: "person.wave.2.fill", name: "شخص يناديك"),
         AddIconOption(symbol: "airplane.departure", name: "إقلاع"),
         AddIconOption(symbol: "airplane.arrival", name: "هبوط"),
         AddIconOption(symbol: "door.tram", name: "أبواب المترو"),

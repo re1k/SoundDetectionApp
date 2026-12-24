@@ -26,7 +26,6 @@ enum SampleData {
             "adhan":     (0, 0, 0.40, true),
             "iqama":     (1, 1, 0.55, true),
             "metro":     (2, 2, 0.80, false),
-            "calling":   (3, 3, 0.63, true),
             "doorbell":  (4, 4, 0.30, true),
             "danger":    (5, 5, 1.00, true),
             "microwave": (1, 6, 0.20, false)
