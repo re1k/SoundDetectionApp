@@ -26,13 +26,14 @@ struct WatchAlertViewModel {
 
     // Vibrate a few times
     func vibrate() async {
-        // Slider: 0 to 1 becomes 1 to 3 times
+        let strength = settings?.strength ?? 0.63
+        // Weak = 1 time, medium = 2, full = 3
         let times = settings.map { 1 + Int($0.strength * 2) } ?? alert.repeats
 
         for _ in 0..<times {
             try? await Task.sleep(for: .seconds(1))
             if Task.isCancelled { return }
-            await Haptics.play(settings?.pattern ?? 0)
+            await Haptics.play(settings?.pattern ?? 0, strength: strength)
         }
     }
 }

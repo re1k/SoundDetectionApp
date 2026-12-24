@@ -22,6 +22,7 @@ struct SoundIPhoneApp: App {
                         .environment(\.locale, Locale(identifier: "ar"))
                 }
             }
-        }.modelContainer(SampleData.container)
+       //SwiftData then keeps pattern, strength, color, icon and on/off between launches, so you don't need to copy them into UserDefaults as well
+        }.modelContainer(for: SoundAlert.self)
     }
 }

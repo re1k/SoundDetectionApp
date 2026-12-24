@@ -1,11 +1,3 @@
-//
-//  AudioCaptureManager.swift
-//  SoundDetectionApp (Target: iPhone only)
-//
-//  Microphone -> 16 kHz mono Float32 -> windows of 15600 samples (0.975 s)
-//  every 7800 samples (50% overlap). This is exactly what the model expects.
-//
-
 import AVFoundation
 
 nonisolated final class AudioCaptureManager: @unchecked Sendable {

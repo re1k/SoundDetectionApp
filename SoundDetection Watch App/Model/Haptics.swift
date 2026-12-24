@@ -2,23 +2,35 @@
 import WatchKit
 
 enum Haptics {
-    // Same order as the 6 buttons on the phone
-    static let patterns: [[WKHapticType]] = [
-        [.click, .click, .click],
-        [.success],
-        [.directionUp, .directionUp],
-        [.start, .stop],
-        [.retry, .retry],
-        [.failure, .failure, .failure]
+    private static let short = 600    // milliseconds
+    private static let long = 1400
+
+    // One number = one tap, and the number is the wait after it
+    static let patterns: [[Int]] = [
+        [long],                  // 1:  •
+        [short, long],           // 2:  • •
+        [short, short, long],    // 3:  • • •
+        [long, long],            // 4:  •    •
+        [short, long, long],     // 5:  • •    •
+        [long, short, long]      // 6:  •    • •
     ]
 
-    // Vibrate using one pattern
-    static func play(_ index: Int) async {
+    // Stronger setting = a heavier feeling tap
+    private static func tap(for strength: Double) -> WKHapticType {
+        if strength < 0.34 { return .click }          // weak
+        if strength < 0.67 { return .directionUp }    // medium
+        return .notification                          // strong
+    }
+
+    @MainActor
+    static func play(_ index: Int, strength: Double) async {
         guard patterns.indices.contains(index) else { return }
-        for tap in patterns[index] {
+        let type = tap(for: strength)
+
+        for wait in patterns[index] {
             if Task.isCancelled { return }
-            WKInterfaceDevice.current().play(tap)
-            try? await Task.sleep(for: .milliseconds(700))   // short gap
+            WKInterfaceDevice.current().play(type)
+            try? await Task.sleep(for: .milliseconds(wait))
         }
     }
 }

@@ -1,34 +1,4 @@
-// Target: Watch only
-//
-// The watch's first screen: waits for alerts from the phone and shows each one
-// full screen with WatchAlertView (which also plays its vibration).
-//
-
 import SwiftUI
-
-/// Alerts received from the phone (WatchSync puts them here).
-@MainActor
-@Observable
-final class WatchAlertCenter {
-    static let shared = WatchAlertCenter()
-
-    struct Received: Identifiable {
-        let id = UUID()       // new id each time, so the same sound twice vibrates twice
-        let kind: AlertKind
-        let date = Date.now
-    }
-
-    var current: Received?
-    var history: [Received] = []
-
-    func receive(_ key: String) {
-        guard let kind = AlertKind(rawValue: key) else { return }
-        let alert = Received(kind: kind)
-        current = alert
-        history.insert(alert, at: 0)
-        if history.count > 20 { history.removeLast() }
-    }
-}
 
 struct WatchRootView: View {
 

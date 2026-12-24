@@ -1,5 +1,6 @@
 // Target: Watch only
 import SwiftUI
+import WatchKit
 
 // The alert screen on the watch
 struct WatchAlertView: View {
@@ -35,7 +36,13 @@ struct WatchAlertView: View {
             .padding()
         }
         .ignoresSafeArea()
-        .task(id: alert) { await viewModel.vibrate() }
+        .task(id: alert) {
+            print("ALERT:", alert.rawValue)
+            print("APP STATE:", WKApplication.shared().applicationState.rawValue)
+            print("SAVED:", String(data: data, encoding: .utf8) ?? "nothing")
+            await viewModel.vibrate()
+            print("VIBRATE FINISHED")
+        }
     }
 }
 

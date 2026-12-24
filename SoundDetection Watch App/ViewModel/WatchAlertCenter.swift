@@ -1,9 +1,6 @@
-//
-//  WatchAlertCenter.swift
-//  SoundDetectionApp
-//
-//  Created by Reem Alharbi on 15/07/1448 AH.
-//
+import UserNotifications
+import WatchKit
+
 
 
 @MainActor

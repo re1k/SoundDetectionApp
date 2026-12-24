@@ -28,3 +28,5 @@ final class WatchSync: NSObject, WCSessionDelegate {
         Task { @MainActor in WatchAlertCenter.shared.receive(key) }
     }
 }
+
+

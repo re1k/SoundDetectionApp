@@ -5,12 +5,12 @@ import SwiftUI
 enum EditOptions {
     // Listed right to left, as they appear on screen.
     static let patterns: [[CGFloat]] = [
-        [7, 14, 22, 16, 10],
-        [3, 6, 10, 6, 3],
-        [6, 14, 18, 10, 6],
-        [8, 16, 22, 16, 8],
-        [6, 10, 18, 14, 6],
-        [3, 6, 10, 6, 3]
+        [20],                 // •
+        [20, 20],             // • •
+        [20, 20, 20],         // • • •
+        [20, 3, 3, 20],       // •    •
+        [20, 20, 3, 3, 20],   // • •    •
+        [20, 3, 3, 20, 20]    // •    • •
     ]
 
     // Same colors as the home cards
