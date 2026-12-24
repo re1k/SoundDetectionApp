@@ -6,7 +6,7 @@ struct SoundWatchOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WatchAlertView(alert: .calling)
+            WatchRootView()   // waits for alerts from the phone
         }
     }
 }

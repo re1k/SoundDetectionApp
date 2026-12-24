@@ -76,6 +76,7 @@ struct HomeView: View {
             .task {
                 viewModel.seedIfNeeded(context: context, environment: environment)
             }
+            .soundDetection(alerts)   // listen + send alerts to the watch (Detection/)
         }
     }
 }
