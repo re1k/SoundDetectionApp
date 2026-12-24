@@ -1,0 +1,155 @@
+import SwiftUI
+
+struct AlertBottomView: View {
+    @Bindable var viewModel: AddSoundViewModel
+
+    var body: some View {
+        VStack(spacing: 18) {
+            categoriesGrid
+            watchPreview
+            SaveButton { viewModel.save() }
+        }
+        .padding(.bottom, 16)
+        .sheet(isPresented: $viewModel.showNewCategory) {
+            NewCategoryView(existingNames: viewModel.allCategories.map(\.name),
+                            onSave: { viewModel.addCategory(name: $0, photo: $1) })
+                .environment(\.layoutDirection, .rightToLeft)
+                .presentationDetents([.height(480)])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    // MARK: - البطاقات
+    private var categoriesGrid: some View {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            ForEach(viewModel.allCategories, id: \.name) { category in
+                Button {
+                    viewModel.selectCategory(category)
+                } label: {
+                    categoryCard(category)
+                }
+                .accessibilityLabel(category.name)
+            }
+        }
+        .padding(.horizontal, 40)
+        .padding(.vertical, 22)
+        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.cardBackground))
+    }
+
+    private func categoryCard(_ category: AlertCategory) -> some View {
+        VStack(spacing: 8) {
+            CategoryImage(category: category, height: 80, photoSize: 74, symbolSize: 55)
+
+            Text(category.name)
+                .font(.subheadline.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(category.foreground)
+        .frame(maxWidth: .infinity)
+        .frame(height: 136)
+        .background(RoundedRectangle(cornerRadius: 12).fill(category.background))
+        .overlay {
+            if viewModel.selectedCategory == category.name {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(category.foreground, lineWidth: 3)
+            }
+        }
+    }
+
+    // MARK: - شكل التنبيه على الساعة
+    private var watchPreview: some View {
+        HStack(spacing: 0) {
+            // زر الساعة الجانبي
+            Capsule()
+                .fill(.black)
+                .frame(width: 8, height: 40)
+                .offset(y: -30)
+
+            VStack(spacing: 10) {
+                if let category = viewModel.chosenCategory {
+                    CategoryImage(category: category, height: 70, photoSize: 70, symbolSize: 50)
+                    Text(category.name)
+                        .font(.subheadline.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                } else {
+                    IconView(name: viewModel.icon.symbol, size: 42)
+                    Text(viewModel.icon.name)
+                        .font(.subheadline.bold())
+                }
+            }
+            .foregroundStyle(viewModel.color.icon)
+            .frame(width: 122, height: 140)
+            .background(RoundedRectangle(cornerRadius: 24).fill(viewModel.color.background))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(.black, lineWidth: 5))
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// صورة المستخدم، أو صورة Assets، أو أيقونة بديلة
+struct CategoryImage: View {
+    let category: AlertCategory
+    let height: CGFloat
+    let photoSize: CGFloat
+    let symbolSize: CGFloat
+
+    var body: some View {
+        if let data = category.photo, let photo = UIImage(data: data) {
+            Image(uiImage: photo)
+                .resizable()
+                .scaledToFill()
+                .frame(width: photoSize, height: photoSize)
+                .clipShape(Circle())
+                .frame(height: height)
+        } else if UIImage(named: category.image) != nil {
+            Image(category.image)
+                .resizable()
+                .scaledToFit()
+                .frame(height: height)
+        } else {
+            Image(systemName: category.symbol)
+                .font(.system(size: symbolSize))
+                .frame(height: height)
+        }
+    }
+}
+
+// زر الحفظ الزجاجي البارز
+struct SaveButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("حفظ", systemImage: "checkmark")
+                .font(.headline)
+                .foregroundStyle(.white)
+                .frame(width: 200, height: 30)
+        }
+        .buttonStyle(.glassProminent)
+        .tint(AppColors.teal)
+    }
+}
+
+// يعرض الأيقونة، ومنها الحالات الخاصة
+struct IconView: View {
+    let name: String
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if name == "door.tram" {
+                HStack(alignment: .bottom, spacing: 1) {
+                    Image(systemName: "door.left.hand.closed")
+                    Image(systemName: "tram.fill")
+                        .font(.system(size: size * 0.6))
+                }
+            } else {
+                Image(systemName: name)
+            }
+        }
+        .font(.system(size: size))
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
