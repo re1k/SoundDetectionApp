@@ -24,6 +24,7 @@
             "DesignSystem/Assets.xcassets",
             "DesignSystem/Colors.swift",
             "DesignSystem/Fonts.swift",
+            "Model/AlertOptions.swift",
             "Model/AlertSettings.swift",
             "Model/EditOptions.swift",
             "Model/SoundAlert.swift",

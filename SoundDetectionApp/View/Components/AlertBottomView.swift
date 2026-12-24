@@ -122,10 +122,13 @@ struct SaveButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label("حفظ", systemImage: "checkmark")
-                .font(.headline)
-                .foregroundStyle(.white)
-                .frame(width: 200, height: 30)
+            HStack(spacing: AppDesign.Spacing.small) {
+                Image(systemName: "checkmark")
+                Text("حفظ")
+            }
+            .font(.system(size: AppDesign.FontSize.regular, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 180, height: 30)
         }
         .buttonStyle(.glassProminent)
         .tint(AppColors.teal)

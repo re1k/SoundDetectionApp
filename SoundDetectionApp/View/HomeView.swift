@@ -8,6 +8,7 @@ struct HomeView: View {
     @Query(sort: \SoundAlert.sortOrder) private var alerts: [SoundAlert]
 
     @State private var viewModel = HomeViewModel()
+    @State private var isAddingSound = false
     @Namespace private var zoom
 
     private let columns = [
@@ -55,7 +56,7 @@ struct HomeView: View {
                 // زر الإضافة
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        // TODO: add a new alert
+                        isAddingSound = true
                     } label: {
                         Image(systemName: "plus")
                             .symbolRenderingMode(.palette)
@@ -68,6 +69,9 @@ struct HomeView: View {
             .navigationDestination(item: $viewModel.selectedAlert) { alert in
                 EditSoundView(alert: alert)
                     .navigationTransition(.zoom(sourceID: alert.key, in: zoom))
+            }
+            .navigationDestination(isPresented: $isAddingSound) {
+                AddSoundView()
             }
             .task {
                 viewModel.seedIfNeeded(context: context, environment: environment)

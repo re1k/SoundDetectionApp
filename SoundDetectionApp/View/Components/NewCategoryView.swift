@@ -1,11 +1,3 @@
-//
-//  NewCategoryViewModel.swift
-//  SoundDetectionApp
-//
-//  Created by Reem Alharbi on 15/07/1448 AH.
-//
-
-
 import SwiftUI
 import PhotosUI
 import Observation
