@@ -44,10 +44,9 @@ final class SoundAlert {
             SoundAlert(key: "adhan", name: "وقت الأذان", theme: .yellow, sortOrder: 0, iconIndex: 7),
             SoundAlert(key: "iqama", name: "وقت الإقامة", theme: .green, sortOrder: 1, iconIndex: 7),
             SoundAlert(key: "metro", name: "تُغلق الأبواب", theme: .purple, sortOrder: 2, iconIndex: 4),
-            SoundAlert(key: "calling", name: "شخص يناديك", theme: .blue, sortOrder: 3, iconIndex: 0),
-            SoundAlert(key: "doorbell", name: "جرس المنزل", theme: .orange, sortOrder: 4, iconIndex: 5),
-            SoundAlert(key: "danger", name: "الإنذار المبكر", theme: .red, sortOrder: 5, iconIndex: 1),
-            SoundAlert(key: "microwave", name: "المايكرويف", theme: .gray, sortOrder: 6, iconIndex: 3)
+            SoundAlert(key: "doorbell", name: "جرس المنزل", theme: .orange, sortOrder: 3, iconIndex: 5),
+            SoundAlert(key: "danger", name: "الإنذار المبكر", theme: .red, sortOrder: 4, iconIndex: 1),
+            SoundAlert(key: "microwave", name: "المايكرويف", theme: .gray, sortOrder: 5, iconIndex: 3)
         ]
     }
 }

@@ -9,7 +9,7 @@ enum CardLayout {
     static let cardRadius: CGFloat   = 20    // استدارة الكرت الأبيض
     static let cardPadding: CGFloat  = 10    // المسافة بين الكرت الأبيض والمستطيل الملون
 
-    static let tileHeight: CGFloat   = 88    // ارتفاع المستطيل الملون
+    static let tileHeight: CGFloat   = 110    // ارتفاع المستطيل الملون
     static let tileRadius: CGFloat   = 13    // استدارة المستطيل الملون
     static let iconSize: CGFloat     = 40    // حجم الأيقونة
 
