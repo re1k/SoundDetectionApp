@@ -22,6 +22,10 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     var onAlert: (@Sendable (String) -> Void)?
     /// Is this SoundAlert.key switched on? Called on the inference queue.
     var isEnabled: @Sendable (String) -> Bool = { _ in true }
+    /// Test mode: adhan/iqama at any time and metro doors without riding (for demos / testing).
+    var isTestMode: @Sendable () -> Bool = { false }
+    /// Test mode only: when the last "adhan" alert fired, so a call 10-30 min later counts as iqama.
+    private var testAdhanAt: Date?
 
     private let capture = AudioCaptureManager()
     private let runner: SoundModelRunner
@@ -51,8 +55,10 @@ nonisolated final class SoundDetector: @unchecked Sendable {
 
     private func handle(_ window: [Float]) {
         guard let out = try? runner.predict(window) else { return }
-        let phase = prayer.phase()
-        let inVehicle = transit.inVehicle
+        let testMode = isTestMode()
+        let phase = testMode ? testPhase() : prayer.phase()
+        let inVehicle = testMode ? false : transit.inVehicle
+        let onMetro = testMode || transit.inVehicle
 
         let alerts = engine.step(out, enabled: { [self] sound in
             switch sound {
@@ -61,7 +67,7 @@ nonisolated final class SoundDetector: @unchecked Sendable {
                 guard let phase, !inVehicle else { return false }
                 return isEnabled(phase == .adhan ? "adhan" : "iqama")
             case "metro_door":
-                return inVehicle && isEnabled("metro")
+                return onMetro && isEnabled("metro")
             default:
                 guard let key = Self.keyForModelSound[sound] else { return false }
                 return isEnabled(key)
@@ -71,7 +77,15 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         for alert in alerts {
             let key = alert.sound == "call" ? (phase == .iqama ? "iqama" : "adhan")
                                             : (Self.keyForModelSound[alert.sound] ?? alert.sound)
+            if testMode && key == "adhan" { testAdhanAt = .now }
             DispatchQueue.main.async { self.onAlert?(key) }
         }
+    }
+
+    /// Test mode stand-in for prayer times: a call is the adhan, unless it comes 10-30 min after the last one.
+    private func testPhase(now: Date = .now) -> PrayerTimes.Phase {
+        guard let last = testAdhanAt else { return .adhan }
+        let minutes = now.timeIntervalSince(last) / 60
+        return (10...30).contains(minutes) ? .iqama : .adhan
     }
 }

@@ -20,9 +20,18 @@ final class DetectionController {
     private(set) var state: State = .idle
     private(set) var lastAlert: (title: String, date: Date)?
 
+    /// Hidden test mode (long-press the status bar): adhan/iqama at any time, metro doors without riding.
+    var isTestMode = UserDefaults.standard.bool(forKey: "detectionTestMode") {
+        didSet {
+            UserDefaults.standard.set(isTestMode, forKey: "detectionTestMode")
+            testFlag.set(isTestMode)
+        }
+    }
+
     private var detector: SoundDetector?
     private var titles: [String: String] = [:]   // key -> card name, for the watch / notification
     @ObservationIgnored private let enabled = EnabledKeys()
+    @ObservationIgnored private let testFlag = Flag()
 
     /// Called by the home screen whenever the cards change.
     func update(from alerts: [SoundAlert]) {
@@ -35,7 +44,10 @@ final class DetectionController {
         do {
             if detector == nil { detector = try SoundDetector() }
             let enabled = self.enabled
+            let testFlag = self.testFlag
+            testFlag.set(isTestMode)
             detector?.isEnabled = { key in enabled.contains(key) }
+            detector?.isTestMode = { testFlag.value }
             detector?.onAlert = { [weak self] key in          // delivered on the main queue
                 MainActor.assumeIsolated { self?.handle(key) }
             }
@@ -65,4 +77,12 @@ nonisolated final class EnabledKeys: @unchecked Sendable {
     private var keys: Set<String> = []
     func set(_ new: Set<String>) { lock.withLock { keys = new } }
     func contains(_ key: String) -> Bool { lock.withLock { keys.contains(key) } }
+}
+
+/// Thread-safe Bool, read from the audio thread.
+nonisolated final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var on = false
+    func set(_ new: Bool) { lock.withLock { on = new } }
+    var value: Bool { lock.withLock { on } }
 }
