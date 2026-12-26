@@ -1,6 +1,7 @@
 // Target: iPhone only
 import SwiftUI
 import SwiftData
+import AVKit
 
 // MARK: - مقاسات الكرت
 // العبي بالأرقام هنا وشوفي النتيجة في Preview.
@@ -66,6 +67,29 @@ struct AlertCard: View {
     let isEditing: Bool
     let onSelect: () -> Void
 
+    // MARK: فيديو لغة الإشارة
+
+    /// المشغل: موجود لما المقطع شغال، وفاضي لما يكون متوقف
+    @State private var player: AVPlayer?
+
+    /// ملف المقطع: mp4 بنفس مفتاح التنبيه، مثل adhan.mp4
+    private var videoURL: URL? {
+        Bundle.main.url(forResource: alert.key, withExtension: "mp4")
+    }
+
+    private func playVideo() {
+        guard let videoURL else { return }
+        let newPlayer = AVPlayer(url: videoURL)
+        newPlayer.isMuted = true
+        withAnimation { player = newPlayer }
+        newPlayer.play()
+    }
+
+    private func stopVideo() {
+        player?.pause()
+        withAnimation { player = nil }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
 
@@ -74,20 +98,37 @@ struct AlertCard: View {
                 RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous)
                     .fill(alert.theme.background)
 
-                AlertIconView(icon: alert.icon)
-                    .font(.system(size: CardLayout.iconSize))
-                    .foregroundStyle(AlertTheme.picked(alert.colorIndex, or: alert.theme).iconColor)
+                if let player {
+                    // المقطع يشتغل مكان الأيقونة
+                    PlayerLayerView(player: player)
+                        .clipShape(RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous))
+                        .transition(.opacity)
+                } else {
+                    AlertIconView(icon: alert.icon)
+                        .font(.system(size: CardLayout.iconSize))
+                        .foregroundStyle(AlertTheme.picked(alert.colorIndex, or: alert.theme).iconColor)
+                        .transition(.opacity)
+                }
             }
             .frame(height: CardLayout.tileHeight)
 
             // زر الفيديو في الزاوية
             .overlay(alignment: .bottomLeading) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: CardLayout.playSize * 0.42, weight: .bold))
-                    .foregroundStyle(AppColors.teal)
-                    .frame(width: CardLayout.playSize, height: CardLayout.playSize)
-                    .background(.white.opacity(0.75), in: Circle())
-                    .padding(CardLayout.playInset)
+                Button {
+                    if player == nil { playVideo() } else { stopVideo() }
+                } label: {
+                    Image(systemName: player == nil ? "play.fill" : "stop.fill")
+                        .font(.system(size: CardLayout.playSize * 0.42, weight: .bold))
+                        .foregroundStyle(AppColors.teal)
+                        .frame(width: CardLayout.playSize, height: CardLayout.playSize)
+                        .background(.white.opacity(0.75), in: Circle())
+                        .padding(CardLayout.playInset)
+                        .contentShape(Rectangle())   // مساحة ضغط أكبر من الدائرة
+                }
+                .buttonStyle(.plain)
+                .disabled(videoURL == nil)          // ما فيه مقطع = الزر باهت
+                .opacity(videoURL == nil ? 0.4 : 1)
+                .accessibilityLabel(player == nil ? "تشغيل فيديو \(alert.name) بلغة الإشارة" : "إيقاف الفيديو")
             }
 
             // الاسم والتوقل
@@ -112,6 +153,14 @@ struct AlertCard: View {
         .background(AppColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: CardLayout.cardRadius, style: .continuous))
         .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+        // لما يخلص المقطع ترجع الأيقونة
+        .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
+            if let item = note.object as? AVPlayerItem, item === player?.currentItem {
+                stopVideo()
+            }
+        }
+        // إذا راح المستخدم لصفحة ثانية، يوقف المقطع
+        .onDisappear { stopVideo() }
         // In edit mode the whole card is one button
         .overlay {
             if isEditing {
@@ -122,4 +171,27 @@ struct AlertCard: View {
             }
         }
     }
+}
+
+// MARK: - عرض الفيديو داخل الكرت
+// يعرض المقطع بدون أزرار تحكم.
+
+private struct PlayerLayerView: UIViewRepresentable {
+    let player: AVPlayer
+
+    func makeUIView(context: Context) -> PlayerUIView {
+        let view = PlayerUIView()
+        view.playerLayer.videoGravity = .resizeAspectFill
+        view.playerLayer.player = player
+        return view
+    }
+
+    func updateUIView(_ uiView: PlayerUIView, context: Context) {
+        uiView.playerLayer.player = player
+    }
+}
+
+private final class PlayerUIView: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }
