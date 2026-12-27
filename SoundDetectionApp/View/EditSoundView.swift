@@ -1,6 +1,7 @@
 // Target: iPhone only
 import SwiftUI
 import SwiftData
+import AVKit
 
 // MARK: - Edit Alert Screen
 
@@ -13,8 +14,31 @@ struct EditSoundView: View {
 
     @State private var viewModel: EditSoundViewModel
 
+    // MARK: فيديو لغة الإشارة
+    private let videoKey: String            // مفتاح التنبيه، مثل adhan
+    @State private var player: AVPlayer?    // موجود لما المقطع شغال
+
     init(alert: SoundAlert) {
         _viewModel = State(initialValue: EditSoundViewModel(alert: alert))
+        videoKey = alert.key
+    }
+
+    /// نفس مقاطع الصفحة الرئيسية: adhan.mp4 وغيرها
+    private var videoURL: URL? {
+        Bundle.main.url(forResource: videoKey, withExtension: "mp4")
+    }
+
+    private func playVideo() {
+        guard let videoURL else { return }
+        let newPlayer = AVPlayer(url: videoURL)
+        newPlayer.isMuted = true
+        withAnimation { player = newPlayer }
+        newPlayer.play()
+    }
+
+    private func stopVideo() {
+        player?.pause()
+        withAnimation { player = nil }
     }
 
     // MARK: - THE EDIT PAGE
@@ -89,27 +113,63 @@ struct EditSoundView: View {
     // MARK: - Sign Language Video
     
     private var signLanguagePreview: some View {
-        VStack(spacing: AppDesign.Spacing.medium) {
-            Button {
-                // TODO: play the sign language clip
-            } label: {
-                Image(systemName: "play.fill")
-                    .font(.system(size: AppDesign.FontSize.title))
-                    .foregroundStyle(AppColors.teal)
-                    .frame(width: 45, height: 45)
-                    .glassEffect(.regular.interactive(), in: Circle())
+        ZStack {
+            if let player {
+                // المقطع يشتغل داخل المستطيل
+                EditVideoLayerView(player: player)
+                    .transition(.opacity)
+
+                // زر إيقاف صغير في الزاوية
+                Button {
+                    stopVideo()
+                } label: {
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: AppDesign.FontSize.small, weight: .bold))
+                        .foregroundStyle(AppColors.teal)
+                        .frame(width: 32, height: 32)
+                        .glassEffect(.regular.interactive(), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .padding(AppDesign.Spacing.small)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .accessibilityLabel("إيقاف الفيديو")
+            } else {
+                VStack(spacing: AppDesign.Spacing.medium) {
+                    Button {
+                        playVideo()
+                    } label: {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: AppDesign.FontSize.title))
+                            .foregroundStyle(AppColors.teal)
+                            .frame(width: 45, height: 45)
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    }
+                    .disabled(videoURL == nil)          // ما فيه مقطع = الزر باهت
+                    .opacity(videoURL == nil ? 0.4 : 1)
+                    .accessibilityLabel("تشغيل مقطع لغة الإشارة")
+
+                    Text("مقطع لغة الإشارة")
+                        .font(.system(size: AppDesign.FontSize.small))
+                        .foregroundStyle(.secondary)
+                }
+                .transition(.opacity)
             }
-            
-            Text("مقطع لغة الإشارة")
-                .font(.system(size: AppDesign.FontSize.small))
-                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 100)
+        // المستطيل يكبر وقت التشغيل عشان تبان اليدين بوضوح
+        .frame(height: player == nil ? 100 : EditVideoLayout.playingHeight)
         .background(
             AppColors.previewBackground,
             in: RoundedRectangle(cornerRadius: AppDesign.Radius.small)
         )
+        .clipShape(RoundedRectangle(cornerRadius: AppDesign.Radius.small))
+        // لما يخلص المقطع يرجع المستطيل لحاله
+        .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
+            if let item = note.object as? AVPlayerItem, item === player?.currentItem {
+                stopVideo()
+            }
+        }
+        .onDisappear { stopVideo() }
     }
     
     // MARK: - Settings Card
@@ -294,6 +354,34 @@ struct EditSoundView: View {
         .buttonStyle(.glassProminent)
         .tint(AppColors.teal)
     }
+}
+
+// MARK: - مقاس الفيديو في صفحة التعديل
+
+enum EditVideoLayout {
+    static let playingHeight: CGFloat = 198   // ارتفاع المستطيل وقت التشغيل
+}
+
+// MARK: - عرض الفيديو في صفحة التعديل
+
+private struct EditVideoLayerView: UIViewRepresentable {
+    let player: AVPlayer
+
+    func makeUIView(context: Context) -> EditVideoUIView {
+        let view = EditVideoUIView()
+        view.playerLayer.videoGravity = .resizeAspect   // يبين المقطع كامل
+        view.playerLayer.player = player
+        return view
+    }
+
+    func updateUIView(_ uiView: EditVideoUIView, context: Context) {
+        uiView.playerLayer.player = player
+    }
+}
+
+private final class EditVideoUIView: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
 }
 
 // MARK: - Preview
