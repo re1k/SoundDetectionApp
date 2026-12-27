@@ -8,6 +8,9 @@ struct AlertSettings: Codable {
     var color: Color.Resolved   // a color we can save and send
     var strength: Double        // slider value (0 to 1)
     var title: String?   // optional, so old saved settings still load
+    var foreground: Color.Resolved?   // icon and text color
+    var image: String?                // category picture in Assets
+    var photo: Data?                  // the user's own picture (small)
 
     // Read the saved settings of all alerts, by alert name
     static func loadAll() -> [String: AlertSettings] {

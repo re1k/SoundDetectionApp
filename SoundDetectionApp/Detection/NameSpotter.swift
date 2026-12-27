@@ -1,4 +1,4 @@
- //  NameSpotter.swift (Target: iPhone only)
+//  NameSpotter.swift (Target: iPhone only)
 //  Listens for the saved names with Voho Saudi STT, on the phone.
 
 import CoreML
@@ -11,7 +11,12 @@ actor VohoTranscriber {
 
     func load() async throws {
         guard kit == nil else { return }
-        guard let folder = Bundle.main.url(forResource: "VohoModel", withExtension: nil) else {
+        let named = Bundle.main.url(forResource: "VohoModel", withExtension: nil)
+        let loose = Bundle.main.url(forResource: "AudioEncoder", withExtension: "mlmodelc")?
+            .deletingLastPathComponent()
+        print("VohoModel folder:", named?.path ?? "not found")
+        print("AudioEncoder folder:", loose?.path ?? "not found")
+        guard let folder = named ?? loose else {
             throw CocoaError(.fileNoSuchFile)
         }
         // No GPU: iOS doesn't allow it while the app is in the background
@@ -41,8 +46,11 @@ nonisolated final class NameSpotter: @unchecked Sendable {
 
     private let window = 16_000 * 3      // listen to 3 seconds...
     private let step = 16_000            // ...every 1 second
-    private let minLoudness: Float = 0.005   // skip silence; lower it if far voices are missed
+    private let minLoudness: Float = 0.001  // skip silence; lower it if far voices are missed
     private let cooldown: TimeInterval = 5
+
+    private var lastSpeech = Date.distantPast
+    func speechDetected() { lock.withLock { lastSpeech = Date() } }
 
     private let lock = NSLock()
     private let transcriber = VohoTranscriber()
@@ -53,20 +61,28 @@ nonisolated final class NameSpotter: @unchecked Sendable {
     private var names: [String: [String]] = [:]   // alert key -> name and nicknames
     private var lastSent: [String: Date] = [:]
     private var onMatch: (@Sendable (String) -> Void)?
+    private var onText: (@Sendable (String) -> Void)?   // for on-screen testing
 
     func setNames(_ new: [String: [String]]) {
         lock.withLock { names = new }
     }
 
-    func start(onMatch: @escaping @Sendable (String) -> Void) {
-        lock.withLock { self.onMatch = onMatch }
+    func start(onText: @escaping @Sendable (String) -> Void,
+               onMatch: @escaping @Sendable (String) -> Void) {
+        lock.withLock {
+            self.onText = onText
+            self.onMatch = onMatch
+        }
+        onText("جاري تحميل النموذج…")
         Task {
             do {
                 try await transcriber.load()
                 lock.withLock { ready = true }
                 print("Voho is ready")
+                onText("النموذج جاهز")
             } catch {
                 print("Voho failed to load: \(error)")
+                onText("تعذّر تحميل النموذج")
             }
         }
     }
@@ -87,11 +103,15 @@ nonisolated final class NameSpotter: @unchecked Sendable {
             if samples.count > window { samples.removeFirst(samples.count - window) }
             newSamples += new.count
             guard ready, !busy, newSamples >= step else { return nil }
+            guard Date().timeIntervalSince(lastSpeech) < 4 else { return nil }
             newSamples = 0
             let loudness = (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
             guard loudness >= minLoudness else { return nil }
             busy = true
-            return samples
+            let peak = samples.map { abs($0) }.max() ?? 0
+            let gain = min(0.9 / max(peak, 0.0001), 20)   // boost quiet voices, up to 20x
+            print("loudness \(loudness), boost \(gain)")
+            return samples.map { $0 * gain }
         }
         guard let chunk else { return }
 
@@ -100,6 +120,7 @@ nonisolated final class NameSpotter: @unchecked Sendable {
             do {
                 let text = try await transcriber.text(from: chunk)
                 print("Voho heard: \(text)")
+                lock.withLock { onText }?("سمع: \(text)")
                 report(text)
             } catch {
                 print("Voho error: \(error)")

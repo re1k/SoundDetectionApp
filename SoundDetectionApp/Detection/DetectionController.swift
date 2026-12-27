@@ -19,6 +19,7 @@ final class DetectionController {
 
     private(set) var state: State = .idle
     private(set) var lastAlert: (title: String, date: Date)?
+    private(set) var lastHeard = ""   // what Voho heard, for testing
 
     /// Hidden test mode (long-press the status bar): adhan/iqama at any time, metro doors without riding.
     var isTestMode = UserDefaults.standard.bool(forKey: "detectionTestMode") {
@@ -37,6 +38,11 @@ final class DetectionController {
     func update(from alerts: [SoundAlert]) {
         enabled.set(Set(alerts.filter(\.isOn).map(\.key)))
         titles = Dictionary(alerts.map { ($0.key, $0.name) }, uniquingKeysWith: { a, _ in a })
+
+        // Name alerts that are switched on
+        let named = alerts.filter { $0.isOn && !$0.spokenNames.isEmpty }
+        NameSpotter.shared.setNames(
+            Dictionary(named.map { ($0.key, $0.spokenNames) }, uniquingKeysWith: { a, _ in a }))
     }
 
     func start() {
@@ -52,6 +58,13 @@ final class DetectionController {
                 MainActor.assumeIsolated { self?.handle(key) }
             }
             try detector?.start()
+            NameSpotter.shared.start(
+                onText: { [weak self] text in
+                    Task { @MainActor in self?.lastHeard = text }
+                },
+                onMatch: { [weak self] key in
+                    Task { @MainActor in self?.handle(key) }
+                })
             AlertSender.requestNotificationPermission()
             state = .listening
         } catch {
@@ -61,6 +74,7 @@ final class DetectionController {
 
     func stop() {
         detector?.stop()
+        NameSpotter.shared.stop()
         state = .idle
     }
 

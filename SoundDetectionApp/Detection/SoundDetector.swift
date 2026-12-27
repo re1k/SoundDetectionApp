@@ -32,6 +32,7 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     private let engine: DecisionEngine
     private let prayer = PrayerTimes()
     private let transit = TransitDetector()
+    private var lastDoorbellAt = Date.distantPast
     private let inference = DispatchQueue(label: "sound.inference")
 
     init() throws {
@@ -55,6 +56,21 @@ nonisolated final class SoundDetector: @unchecked Sendable {
 
     private func handle(_ window: [Float]) {
         guard let out = try? runner.predict(window) else { return }
+        let y = out.yamnet
+        if y.count == 521 {
+            // Speech or shouting opens the door for Voho
+            if [0, 1, 2, 6, 9].contains(where: { y[$0] > 0.2 }) {
+                NameSpotter.shared.speechDetected()
+            }
+            // YAMNet's own doorbell classes, as a backup
+            if max(y[349], y[350]) > 0.3, isEnabled("doorbell"),
+               Date().timeIntervalSince(lastDoorbellAt) > 60 {
+                lastDoorbellAt = .now
+                DispatchQueue.main.async { self.onAlert?("doorbell") }
+            }
+            // For tuning
+            print("custom \(out.custom) | alarm \([382, 390, 391, 393, 394].map { y[$0] }.max()!) | bell \(max(y[349], y[350]))")
+        }
         let testMode = isTestMode()
         let phase = testMode ? testPhase() : prayer.phase()
         let inVehicle = testMode ? false : transit.inVehicle
@@ -77,6 +93,11 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         for alert in alerts {
             let key = alert.sound == "call" ? (phase == .iqama ? "iqama" : "adhan")
                                             : (Self.keyForModelSound[alert.sound] ?? alert.sound)
+            
+            if key == "doorbell" {
+                if Date().timeIntervalSince(lastDoorbellAt) < 60 { continue }
+                lastDoorbellAt = .now
+            }
             if testMode && key == "adhan" { testAdhanAt = .now }
             DispatchQueue.main.async { self.onAlert?(key) }
         }

@@ -12,7 +12,14 @@ struct AddSoundView: View {
         ScrollView {
             VStack(spacing: AppDesign.Spacing.large) {
                 header
-                recorderCard
+                modePicker
+
+                if viewModel.mode == .sound {
+                    recorderCard
+                } else {
+                    nameCard
+                }
+
                 settingsCard
                 AlertBottomView(viewModel: viewModel)
             }
@@ -66,6 +73,73 @@ struct AddSoundView: View {
                 }
             }
         }
+    }
+
+    // MARK: - صوت أو اسم
+    private var modePicker: some View {
+        Picker("نوع التنبيه", selection: $viewModel.mode) {
+            Text("صوت").tag(AddSoundViewModel.Mode.sound)
+            Text("اسمي").tag(AddSoundViewModel.Mode.name)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    // MARK: - الاسم
+    private var nameCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("اسمك", icon: "person.fill")
+
+            TextField("اكتب اسمك بالعربي", text: $viewModel.userName)
+                .textFieldStyle(.plain)
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.cardBackground))
+
+            HStack {
+                TextField("لقب (مثل: أبو فهد)", text: $viewModel.newNickname)
+                    .textFieldStyle(.plain)
+                    .submitLabel(.done)
+                    .onSubmit { viewModel.addNickname() }
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.cardBackground))
+
+                Button {
+                    viewModel.addNickname()
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(teal)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("إضافة لقب")
+            }
+
+            if !viewModel.nicknames.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(viewModel.nicknames, id: \.self) { nickname in
+                            Button {
+                                viewModel.removeNickname(nickname)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Text(nickname)
+                                    Image(systemName: "xmark")
+                                        .font(.caption2)
+                                }
+                                .font(.subheadline)
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(Capsule().fill(teal))
+                            }
+                            .accessibilityLabel("حذف \(nickname)")
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.surface))
     }
 
     // MARK: - التسجيل
@@ -172,26 +246,22 @@ struct AddSoundView: View {
         VStack(spacing: 10) {
             sectionTitle("نمط الاهتزاز", icon: "water.waves")
 
-            HStack {
-                ForEach(AlertOptions.patterns.indices, id: \.self) { index in
+            HStack(spacing: 0) {
+                ForEach(EditOptions.patterns.indices, id: \.self) { index in
                     let isSelected = viewModel.selectedPattern == index
 
                     Button {
                         viewModel.selectedPattern = index
+                        PatternHaptics.play(index, strength: viewModel.strength)
                     } label: {
-                        HStack(spacing: 2) {
-                            ForEach(AlertOptions.patterns[index].indices, id: \.self) { bar in
-                                Capsule()
-                                    .frame(width: 2, height: AlertOptions.patterns[index][bar])
-                            }
-                        }
-                        .foregroundStyle(isSelected ? .white : .black)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(isSelected ? teal : .clear))
+                        WaveformIcon(heights: EditOptions.patterns[index])
+                            .foregroundStyle(isSelected ? .white : .black)
+                            .frame(width: 36, height: 36)
+                            .background(Circle().fill(isSelected ? teal : .clear))
                     }
-                    .accessibilityLabel("نمط \(index + 1)")
-
-                    if index < AlertOptions.patterns.count - 1 { Spacer(minLength: 0) }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel("النمط \(index + 1)")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
         }
@@ -238,7 +308,7 @@ struct AddSoundView: View {
             pager(current: $iconPage) { page in
                 HStack {
                     // الصفحة الأولى من 0 إلى 4، والثانية من 5 إلى 8
-                    ForEach(page == 0 ? 0 ..< 5 : 5 ..< 9, id: \.self) { index in
+                    ForEach(page == 0 ? 0 ..< 5 : 5 ..< AlertIcon.all.count, id: \.self) { index in
                         iconButton(index)
                             .frame(maxWidth: .infinity)
                     }
@@ -253,12 +323,13 @@ struct AddSoundView: View {
         return Button {
             viewModel.selectIcon(index)
         } label: {
-            IconView(name: AlertOptions.icons[index].symbol, size: 19)
+            AlertIconView(icon: AlertIcon.all[index])
+                .font(.system(size: 19))
                 .foregroundStyle(isSelected ? .white : .black)
                 .frame(width: 40, height: 40)
                 .background(Circle().fill(isSelected ? teal : .clear))
         }
-        .accessibilityLabel(AlertOptions.icons[index].name)
+        .accessibilityLabel("الأيقونة \(index + 1)")
     }
 
     // MARK: - صفحتين تنسحب + النقاط

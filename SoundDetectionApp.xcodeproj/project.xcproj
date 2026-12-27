@@ -10,6 +10,15 @@
       "Base",
     ],
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/argmaxinc/argmax-oss-swift",
+      "version": {
+        "up-to-next-major-version": "1.0.0",
+      },
+    },
+  ],
   "files": [
     {
       "kind": "folder",
@@ -34,6 +43,7 @@
       ],
     },
     { "kind": "folder", "path": "SoundDetection Watch App", "target-membership": [ "SoundAlert Watch App" ] },
+    { "kind": "group", "name": "Frameworks" },
     {
       "kind": "group",
       "name": "Products",
@@ -63,6 +73,13 @@
           "name": "Embed Watch Content",
           "bundle-base-path": "build-products-directory",
           "relative-path": "$(CONTENTS_FOLDER_PATH)/Watch",
+        },
+      ],
+      "package-product-members": [
+        {
+          "package": "argmax-oss-swift",
+          "product-name": "WhisperKit",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {

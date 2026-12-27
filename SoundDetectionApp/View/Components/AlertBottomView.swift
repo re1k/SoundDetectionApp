@@ -1,15 +1,28 @@
 import SwiftUI
+import SwiftData
 
 struct AlertBottomView: View {
     @Bindable var viewModel: AddSoundViewModel
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @Environment(\.self) private var environment
 
     var body: some View {
         VStack(spacing: 18) {
             categoriesGrid
             watchPreview
-            SaveButton { viewModel.save() }
+            SaveButton {
+                if viewModel.save(context: context, environment: environment) {
+                    dismiss()
+                }
+            }
+            .disabled(!viewModel.canSave)
         }
         .padding(.bottom, 16)
+        .alert("تعذّر الحفظ", isPresented: $viewModel.showsSaveError) {
+            Button("حسنًا", role: .cancel) { }
+        }
         .sheet(isPresented: $viewModel.showNewCategory) {
             NewCategoryView(existingNames: viewModel.allCategories.map(\.name),
                             onSave: { viewModel.addCategory(name: $0, photo: $1) })
@@ -74,9 +87,12 @@ struct AlertBottomView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 } else {
-                    IconView(name: viewModel.icon.symbol, size: 42)
-                    Text(viewModel.icon.name)
+                    AlertIconView(icon: viewModel.icon)
+                        .font(.system(size: 42))
+                    Text(viewModel.title)
                         .font(.subheadline.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
             .foregroundStyle(viewModel.color.icon)
@@ -148,6 +164,11 @@ struct IconView: View {
                     Image(systemName: "tram.fill")
                         .font(.system(size: size * 0.6))
                 }
+            } else if name == "mecca" {
+                Image("mecca")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: size, height: size)
             } else {
                 Image(systemName: name)
             }

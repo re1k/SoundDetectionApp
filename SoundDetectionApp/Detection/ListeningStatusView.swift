@@ -43,10 +43,17 @@ struct ListeningStatusView: View {
                     .multilineTextAlignment(.center)
             }
             bar
+            if !controller.lastHeard.isEmpty {
+                       Text(controller.lastHeard)
+                           .font(.system(size: 12))
+                           .lineLimit(2)
+                           .multilineTextAlignment(.center)
+                   }
         }
         // Hidden switch for testing / demos
         .onLongPressGesture(minimumDuration: 1.5) { controller.isTestMode.toggle() }
         .sensoryFeedback(.selection, trigger: controller.isTestMode)
+        .sensoryFeedback(.success, trigger: controller.lastAlert?.date)
         .accessibilityAction(named: controller.isTestMode ? "إيقاف وضع الاختبار" : "تشغيل وضع الاختبار") {
             controller.isTestMode.toggle()
         }

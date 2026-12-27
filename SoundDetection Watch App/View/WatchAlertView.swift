@@ -11,7 +11,10 @@ struct WatchAlertView: View {
     @AppStorage("alertSettings") private var data = Data()
 
     private var viewModel: WatchAlertViewModel {
-        WatchAlertViewModel(alert: alert, data: data)
+        let current = WatchAlertCenter.shared.current
+        return WatchAlertViewModel(alert: alert,
+                                   key: current?.kind == alert ? current?.key : nil,
+                                   data: data)
     }
 
     var body: some View {
@@ -24,8 +27,7 @@ struct WatchAlertView: View {
                 .blur(radius: 5)
 
             VStack(spacing: AppDesign.Spacing.medium) {
-                AlertIconView(icon: viewModel.icon)
-                    .font(.system(size: 52))
+                picture
                     .frame(height: 60)
 
                 Text(viewModel.title)
@@ -36,12 +38,25 @@ struct WatchAlertView: View {
             .padding()
         }
         .ignoresSafeArea()
-        .task(id: alert) {
-            print("ALERT:", alert.rawValue)
-            print("APP STATE:", WKApplication.shared().applicationState.rawValue)
-            print("SAVED:", String(data: data, encoding: .utf8) ?? "nothing")
+        .task(id: WatchAlertCenter.shared.current?.id) {
             await viewModel.vibrate()
-            print("VIBRATE FINISHED")
+        }
+    }
+
+    @ViewBuilder private var picture: some View {
+        if let data = viewModel.photo, let photo = UIImage(data: data) {
+            Image(uiImage: photo)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 60, height: 60)
+                .clipShape(Circle())
+        } else if UIImage(named: viewModel.image) != nil {
+            Image(viewModel.image)
+                .resizable()
+                .scaledToFit()
+        } else {
+            AlertIconView(icon: viewModel.icon)
+                .font(.system(size: 52))
         }
     }
 }

@@ -57,7 +57,8 @@ nonisolated final class AudioCaptureManager: @unchecked Sendable {
         }
         guard error == nil, let ch = out.floatChannelData?[0] else { return }
         let samples = Array(UnsafeBufferPointer(start: ch, count: Int(out.frameLength)))
-
+        NameSpotter.shared.feed(samples) //Name Spotting
+        
         queue.async { [weak self] in
             guard let self else { return }
             buffer.append(contentsOf: samples)

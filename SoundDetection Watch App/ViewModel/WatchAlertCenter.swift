@@ -1,8 +1,6 @@
 import UserNotifications
 import WatchKit
 
-
-
 @MainActor
 @Observable
 final class WatchAlertCenter {
@@ -11,6 +9,7 @@ final class WatchAlertCenter {
     struct Received: Identifiable {
         let id = UUID()
         let kind: AlertKind
+        let key: String
         let date = Date.now
     }
 
@@ -22,21 +21,20 @@ final class WatchAlertCenter {
     }
 
     func receive(_ key: String) {
-        guard let kind = AlertKind(rawValue: key) else { return }
-        let alert = Received(kind: kind)
+        print("Watch got key: \(key)")
+        let fallback: AlertKind? = key.hasPrefix("custom-") ? .calling : nil
+        guard let kind = AlertKind(rawValue: key) ?? fallback else { return }
+
+        let alert = Received(kind: kind, key: key)
         current = alert
         history.insert(alert, at: 0)
         if history.count > 20 { history.removeLast() }
 
-        let state = WKApplication.shared().applicationState
-        print("Received \(key), app state \(state.rawValue)")
-
-        if state == .active {
-            WKInterfaceDevice.current().play(.notification)   // buzz right away
-        } else {
-            // App not active: let a watch notification do the buzz
+        // When the app is open, the alert screen plays the chosen pattern.
+        // When it isn't, a watch notification does the buzz.
+        if WKApplication.shared().applicationState != .active {
             let content = UNMutableNotificationContent()
-            content.title = kind.title
+            content.title = AlertSettings.loadAll()[key]?.title ?? kind.title
             content.sound = .default
             UNUserNotificationCenter.current().add(
                 UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))

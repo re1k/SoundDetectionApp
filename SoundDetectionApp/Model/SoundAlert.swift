@@ -19,6 +19,9 @@ final class SoundAlert {
     var iconIndex: Int
     var colorIndex: Int
     var strength: Double
+    var spokenNames: [String] = []   // name + nicknames; empty for sound alerts
+    var imageName: String = ""       // category picture in Assets
+    var photo: Data? = nil           // the user's own picture
 
     init(key: String, name: String, theme: AlertTheme, sortOrder: Int, iconIndex: Int) {
         self.key = key

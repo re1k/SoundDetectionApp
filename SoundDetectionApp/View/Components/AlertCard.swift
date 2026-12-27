@@ -74,20 +74,36 @@ struct AlertCard: View {
                 RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous)
                     .fill(alert.theme.background)
 
-                AlertIconView(icon: alert.icon)
-                    .font(.system(size: CardLayout.iconSize))
-                    .foregroundStyle(AlertTheme.picked(alert.colorIndex, or: alert.theme).iconColor)
+                if let data = alert.photo, let photo = UIImage(data: data) {
+                    Image(uiImage: photo)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 80, height: 80)
+                        .clipShape(Circle())
+                } else if UIImage(named: alert.imageName) != nil {
+                    Image(alert.imageName)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: 80)
+                } else {
+                    AlertIconView(icon: alert.icon)
+                        .font(.system(size: CardLayout.iconSize))
+                        .foregroundStyle(AlertTheme.picked(alert.colorIndex, or: alert.theme).iconColor)
+                }
             }
             .frame(height: CardLayout.tileHeight)
 
             // زر الفيديو في الزاوية
             .overlay(alignment: .bottomLeading) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: CardLayout.playSize * 0.42, weight: .bold))
-                    .foregroundStyle(AppColors.teal)
-                    .frame(width: CardLayout.playSize, height: CardLayout.playSize)
-                    .background(.white.opacity(0.75), in: Circle())
-                    .padding(CardLayout.playInset)
+                // Only the built-in alerts have a video
+                if !alert.key.hasPrefix("custom-") {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: CardLayout.playSize * 0.42, weight: .bold))
+                        .foregroundStyle(AppColors.teal)
+                        .frame(width: CardLayout.playSize, height: CardLayout.playSize)
+                        .background(.white.opacity(0.75), in: Circle())
+                        .padding(CardLayout.playInset)
+                }
             }
 
             // الاسم والتوقل

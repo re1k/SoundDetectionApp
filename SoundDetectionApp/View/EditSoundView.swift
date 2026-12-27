@@ -176,6 +176,7 @@ struct EditSoundView: View {
                 ForEach(0..<6, id: \.self) { index in
                     Button {
                         viewModel.selectedPattern = index
+                        PatternHaptics.play(index, strength: viewModel.strength)
                     } label: {
                         WaveformIcon(heights: viewModel.patterns[index])
                             .foregroundStyle(viewModel.selectedPattern == index ? .white : .black)

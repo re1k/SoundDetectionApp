@@ -36,6 +36,11 @@ final class EditSoundViewModel {
 
     // Save on the phone, then send to the watch
     func save(context: ModelContext, environment: EnvironmentValues) -> Bool {
+        // Picking a new icon replaces the picture
+        if selectedIcon != alert.iconIndex {
+            alert.imageName = ""
+            alert.photo = nil
+        }
         alert.pattern = selectedPattern
         alert.iconIndex = selectedIcon
         alert.colorIndex = selectedColor
@@ -54,7 +59,10 @@ final class EditSoundViewModel {
             icon: selectedIcon,
             color: watchColor.resolve(in: environment),
             strength: strength,
-            title: alert.name
+            title: alert.name,
+            foreground: theme.iconColor.resolve(in: environment),
+            image: alert.imageName,
+            photo: alert.photo
         )
         PhoneSync.shared.save(settings, for: alert.key)
         return true
