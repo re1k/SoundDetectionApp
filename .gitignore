@@ -60,3 +60,7 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Large Core ML model files (exceed GitHub 100 MB limit)
+SoundDetectionApp/VohoModel/
+SoundDetectionApp/ViewModel/VohoModel/
