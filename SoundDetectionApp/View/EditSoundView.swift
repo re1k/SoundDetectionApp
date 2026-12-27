@@ -16,7 +16,8 @@ struct EditSoundView: View {
 
     // MARK: فيديو لغة الإشارة
     private let videoKey: String            // مفتاح التنبيه، مثل adhan
-    @State private var player: AVPlayer?    // موجود لما المقطع شغال
+    @State private var player: AVPlayer?    // ينجهز أول ما تفتح الصفحة
+    @State private var isPlaying = false
 
     init(alert: SoundAlert) {
         _viewModel = State(initialValue: EditSoundViewModel(alert: alert))
@@ -25,20 +26,28 @@ struct EditSoundView: View {
 
     /// نفس مقاطع الصفحة الرئيسية: adhan.mp4 وغيرها
     private var videoURL: URL? {
-        Bundle.main.url(forResource: videoKey, withExtension: "mp4")
+        SignVideo.url(for: videoKey)
+    }
+
+    /// يشتغل المقطع لحاله أول ما تفتح الصفحة
+    private func startOnOpen() {
+        guard player == nil, let videoURL else { return }
+        let newPlayer = AVPlayer(url: videoURL)
+        newPlayer.isMuted = true
+        player = newPlayer
+        playVideo()
     }
 
     private func playVideo() {
-        guard let videoURL else { return }
-        let newPlayer = AVPlayer(url: videoURL)
-        newPlayer.isMuted = true
-        withAnimation { player = newPlayer }
-        newPlayer.play()
+        guard let player else { return }
+        player.seek(to: .zero)
+        player.play()
+        withAnimation { isPlaying = true }
     }
 
     private func stopVideo() {
         player?.pause()
-        withAnimation { player = nil }
+        withAnimation { isPlaying = false }
     }
 
     // MARK: - THE EDIT PAGE
@@ -49,7 +58,13 @@ struct EditSoundView: View {
             ScrollView {
                 VStack(spacing: AppDesign.Spacing.large) {
                     header
-                    signLanguagePreview
+                    // التنبيه الأساسي: مقطع لغة الإشارة
+                    // تنبيه المستخدم: خانة لتعديل الاسم
+                    if viewModel.canRename {
+                        nameCard
+                    } else {
+                        signLanguagePreview
+                    }
                     settingsCard
                     watchPreview
                     saveButton
@@ -111,59 +126,48 @@ struct EditSoundView: View {
     
     
     // MARK: - Sign Language Video
-    
+    // يشتغل أول ما تفتح الصفحة، ولما يخلص يوقف ويصير شفاف وفوقه زر التشغيل
+
     private var signLanguagePreview: some View {
         ZStack {
             if let player {
-                // المقطع يشتغل داخل المستطيل
                 EditVideoLayerView(player: player)
-                    .transition(.opacity)
+                    .opacity(isPlaying ? 1 : EditVideoLayout.pausedOpacity)
+            }
 
-                // زر إيقاف صغير في الزاوية
-                Button {
-                    stopVideo()
-                } label: {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: AppDesign.FontSize.small, weight: .bold))
+            // زر التشغيل يطلع لما يكون المقطع واقف
+            if !isPlaying {
+                VStack(spacing: AppDesign.Spacing.small) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: AppDesign.FontSize.title))
                         .foregroundStyle(AppColors.teal)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 50, height: 50)
                         .glassEffect(.regular.interactive(), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(AppDesign.Spacing.small)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                .accessibilityLabel("إيقاف الفيديو")
-            } else {
-                VStack(spacing: AppDesign.Spacing.medium) {
-                    Button {
-                        playVideo()
-                    } label: {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: AppDesign.FontSize.title))
-                            .foregroundStyle(AppColors.teal)
-                            .frame(width: 45, height: 45)
-                            .glassEffect(.regular.interactive(), in: Circle())
-                    }
-                    .disabled(videoURL == nil)          // ما فيه مقطع = الزر باهت
-                    .opacity(videoURL == nil ? 0.4 : 1)
-                    .accessibilityLabel("تشغيل مقطع لغة الإشارة")
 
-                    Text("مقطع لغة الإشارة")
-                        .font(.system(size: AppDesign.FontSize.small))
-                        .foregroundStyle(.secondary)
+                    Text("شاهد مرة أخرى")
+                        .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                        .foregroundStyle(AppColors.primaryText)
                 }
                 .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity)
-        // المستطيل يكبر وقت التشغيل عشان تبان اليدين بوضوح
-        .frame(height: player == nil ? 100 : EditVideoLayout.playingHeight)
+        .frame(height: EditVideoLayout.playingHeight)
         .background(
             AppColors.previewBackground,
             in: RoundedRectangle(cornerRadius: AppDesign.Radius.small)
         )
         .clipShape(RoundedRectangle(cornerRadius: AppDesign.Radius.small))
-        // لما يخلص المقطع يرجع المستطيل لحاله
+        .contentShape(RoundedRectangle(cornerRadius: AppDesign.Radius.small))
+        // الضغط على المستطيل: يشغل إذا واقف، ويوقف إذا شغال
+        .onTapGesture {
+            if isPlaying { stopVideo() } else { playVideo() }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(isPlaying ? "إيقاف مقطع لغة الإشارة" : "تشغيل مقطع لغة الإشارة")
+        .accessibilityAddTraits(.isButton)
+        .onAppear { startOnOpen() }
+        // لما يخلص المقطع يوقف ويصير شفاف
         .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
             if let item = note.object as? AVPlayerItem, item === player?.currentItem {
                 stopVideo()
@@ -172,6 +176,29 @@ struct EditSoundView: View {
         .onDisappear { stopVideo() }
     }
     
+    // MARK: - اسم التنبيه (لتنبيهات المستخدم بس)
+
+    private var nameCard: some View {
+        VStack(alignment: .leading, spacing: AppDesign.Spacing.small) {
+            sectionTitle("اسم التنبيه", icon: "character.cursor.ibeam")
+
+            TextField("اكتب اسم التنبيه", text: $viewModel.name)
+                .textFieldStyle(.plain)
+                .submitLabel(.done)
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.cardBackground))
+                .accessibilityLabel("اسم التنبيه")
+
+            if !viewModel.canSave {
+                Text("اكتب اسمًا للتنبيه قبل الحفظ")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        }
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.surface))
+    }
+
     // MARK: - Settings Card
     
     private var settingsCard: some View {
@@ -354,13 +381,15 @@ struct EditSoundView: View {
         }
         .buttonStyle(.glassProminent)
         .tint(AppColors.teal)
+        .disabled(!viewModel.canSave)   // ما ينحفظ تنبيه بدون اسم
     }
 }
 
 // MARK: - مقاس الفيديو في صفحة التعديل
 
 enum EditVideoLayout {
-    static let playingHeight: CGFloat = 198   // ارتفاع المستطيل وقت التشغيل
+    static let playingHeight: CGFloat = 198   // ارتفاع مستطيل المقطع
+    static let pausedOpacity: Double = 0.35   // شفافية المقطع لما يكون واقف
 }
 
 // MARK: - عرض الفيديو في صفحة التعديل

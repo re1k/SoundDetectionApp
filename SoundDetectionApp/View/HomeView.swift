@@ -16,16 +16,42 @@ struct HomeView: View {
         GridItem(.flexible(), spacing: CardLayout.gridSpacing),
     ]
 
+    // MARK: القسمين
+    /// التنبيهات اللي لها مقطع لغة إشارة
+    private var mainAlerts: [SoundAlert] {
+        alerts.filter { SignVideo.exists(for: $0.key) }
+    }
+
+    /// التنبيهات اللي أضافها المستخدم (بدون مقطع)
+    private var myAlerts: [SoundAlert] {
+        alerts.filter { !SignVideo.exists(for: $0.key) }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
-                    ForEach(alerts) { alert in
-                        AlertCard(alert: alert, isEditing: viewModel.isEditing) {
-                            viewModel.select(alert)
+                VStack(spacing: AppDesign.Spacing.medium) {
+
+                    // ١. التنبيهات الأساسية
+                    if !mainAlerts.isEmpty {
+                        sectionHeader("التنبيهات الأساسية", note: "مع شرح بلغة الإشارة")
+
+                        LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
+                            ForEach(mainAlerts) { alert in
+                                card(for: alert)
+                            }
                         }
-                        .matchedTransitionSource(id: alert.key, in: zoom)
-                        .jiggle(viewModel.isEditing, direction: alert.sortOrder.isMultiple(of: 2) ? 1 : -1)
+                    }
+
+                    // ٢. تنبيهاتي
+                    sectionHeader("تنبيهاتي", note: "اللي أضفتها أنت")
+                        .padding(.top, AppDesign.Spacing.small)
+
+                    LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
+                        ForEach(myAlerts) { alert in
+                            card(for: alert)
+                        }
+                        addCard
                     }
                 }
                 .padding(.horizontal, AppDesign.Spacing.medium)
@@ -78,6 +104,57 @@ struct HomeView: View {
             }
             .soundDetection(alerts)   // listen + send alerts to the watch (Detection/)
         }
+    }
+
+    // MARK: - كرت التنبيه (نفسه في القسمين)
+
+    private func card(for alert: SoundAlert) -> some View {
+        AlertCard(alert: alert, isEditing: viewModel.isEditing) {
+            viewModel.select(alert)
+        }
+        .matchedTransitionSource(id: alert.key, in: zoom)
+        .jiggle(viewModel.isEditing, direction: alert.sortOrder.isMultiple(of: 2) ? 1 : -1)
+    }
+
+    // MARK: - عنوان القسم
+
+    private func sectionHeader(_ title: String, note: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.system(size: AppDesign.FontSize.regular, weight: .bold))
+                .foregroundStyle(.black)
+                .accessibilityAddTraits(.isHeader)
+
+            Spacer()
+
+        }
+        .padding(.horizontal, 4)
+    }
+
+    // MARK: - كرت "أضف تنبيه" المنقط
+
+    private var addCard: some View {
+        Button {
+            isAddingSound = true
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: "plus")
+                    .font(.system(size: AppDesign.FontSize.medium, weight: .semibold))
+                Text("أضف تنبيه")
+                    .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+            }
+            .foregroundStyle(AppColors.teal)
+            .frame(maxWidth: .infinity, minHeight: 90)
+            .background(
+                RoundedRectangle(cornerRadius: CardLayout.cardRadius, style: .continuous)
+                    .strokeBorder(AppColors.teal.opacity(0.4), style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: CardLayout.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .opacity(viewModel.isEditing ? 0 : 1)   // يختفي وقت التعديل
+        .disabled(viewModel.isEditing)
+        .accessibilityLabel("إضافة تنبيه")
     }
 }
 

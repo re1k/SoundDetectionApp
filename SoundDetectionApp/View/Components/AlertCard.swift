@@ -8,18 +8,26 @@ import AVKit
 
 enum CardLayout {
     static let cardRadius: CGFloat   = 20    // استدارة الكرت الأبيض
-    static let cardPadding: CGFloat  = 10    // المسافة بين الكرت الأبيض والمستطيل الملون
+    static let cardPadding: CGFloat  = 10    // المسافة بين حواف الكرت والمحتوى
+    static let innerSpacing: CGFloat = 8     // المسافة بين العنوان والمقطع والسطر اللي تحت
 
-    static let tileHeight: CGFloat   = 110    // ارتفاع المستطيل الملون
-    static let tileRadius: CGFloat   = 13    // استدارة المستطيل الملون
-    static let iconSize: CGFloat     = 40    // حجم الأيقونة
+    static let titleSize: CGFloat    = AppDesign.FontSize.regular   // حجم اسم التنبيه فوق (18)
 
-    static let playSize: CGFloat     = 24    // دائرة زر الفيديو
-    static let playInset: CGFloat    = 7     // بعدها عن الزاوية
+    static let videoHeight: CGFloat  = 90    // ارتفاع مستطيل المقطع
+    static let videoRadius: CGFloat  = 13    // استدارة مستطيل المقطع
+    static let playSize: CGFloat     = 34    // دائرة زر التشغيل في النص
 
-    static let nameSize: CGFloat     = AppDesign.FontSize.small   // حجم أسماء الكروت (15)
-    static let rowPadding: CGFloat   = 12    // المسافة فوق وتحت سطر الاسم
+    static let iconTileHeight: CGFloat = 38  // ارتفاع مستطيل الأيقونة الملون تحت
+    static let tileRadius: CGFloat   = 10    // استدارة مستطيل الأيقونة
+    static let iconSize: CGFloat     = 20    // حجم الأيقونة
+
     static let toggleScale: CGFloat  = 0.78  // حجم التوقل
+
+    // قيم قديمة، خليناها عشان ما يخرب أي ملف ثاني يستخدمها
+    static let tileHeight: CGFloat   = 110
+    static let playInset: CGFloat    = 7
+    static let nameSize: CGFloat     = AppDesign.FontSize.small
+    static let rowPadding: CGFloat   = 12
 
     static let gridSpacing: CGFloat  = AppDesign.Spacing.medium   // بين الكروت (15)
 }
@@ -69,75 +77,72 @@ struct AlertCard: View {
 
     // MARK: فيديو لغة الإشارة
 
-    /// المشغل: موجود لما المقطع شغال، وفاضي لما يكون متوقف
+    /// المشغل: ينجهز أول ما يطلع الكرت، عشان تبان أول لقطة من المقطع على طول
     @State private var player: AVPlayer?
+    @State private var isPlaying = false
 
     /// ملف المقطع: mp4 بنفس مفتاح التنبيه، مثل adhan.mp4
     private var videoURL: URL? {
-        Bundle.main.url(forResource: alert.key, withExtension: "mp4")
+        SignVideo.url(for: alert.key)
     }
 
-    private func playVideo() {
-        guard let videoURL else { return }
+    /// لون الكرت: اللون اللي اختاره المستخدم في صفحة التعديل، وإذا ما اختار شي يبقى لونه الأصلي
+    private var tileColor: Color {
+        EditOptions.colors.indices.contains(alert.colorIndex)
+            ? EditOptions.colors[alert.colorIndex]
+            : alert.theme.background
+    }
+
+    private func preparePlayer() {
+        guard player == nil, let videoURL else { return }
         let newPlayer = AVPlayer(url: videoURL)
         newPlayer.isMuted = true
-        withAnimation { player = newPlayer }
-        newPlayer.play()
+        player = newPlayer
     }
 
-    private func stopVideo() {
-        player?.pause()
-        withAnimation { player = nil }
+    private func togglePlay() {
+        guard let player else { return }
+        if isPlaying {
+            player.pause()
+            player.seek(to: .zero)
+            isPlaying = false
+        } else {
+            player.seek(to: .zero)
+            player.play()
+            isPlaying = true
+        }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: CardLayout.innerSpacing) {
 
-            // المستطيل الملون والأيقونة
-            ZStack {
-                RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous)
-                    .fill(alert.theme.background)
+            // ١. اسم التنبيه فوق
+            Text(alert.name)
+                .font(.system(size: CardLayout.titleSize, weight: .bold))
+                .foregroundStyle(.black)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
 
-                if let player {
-                    // المقطع يشتغل مكان الأيقونة
-                    PlayerLayerView(player: player)
-                        .clipShape(RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous))
-                        .transition(.opacity)
-                } else {
+            // ٢. مستطيل المقطع، يطلع بس للتنبيه اللي له مقطع
+            if videoURL != nil {
+                videoArea
+            }
+
+            // ٣. تحت: مستطيل الأيقونة الملون والتوقل
+            HStack(spacing: CardLayout.innerSpacing) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous)
+                        .fill(tileColor)
+
                     AlertIconView(icon: alert.icon)
                         .font(.system(size: CardLayout.iconSize))
                         .foregroundStyle(AlertTheme.picked(alert.colorIndex, or: alert.theme).iconColor)
-                        .transition(.opacity)
                 }
-            }
-            .frame(height: CardLayout.tileHeight)
-
-            // زر الفيديو في الزاوية
-            .overlay(alignment: .bottomLeading) {
-                Button {
-                    if player == nil { playVideo() } else { stopVideo() }
-                } label: {
-                    Image(systemName: player == nil ? "play.fill" : "stop.fill")
-                        .font(.system(size: CardLayout.playSize * 0.42, weight: .bold))
-                        .foregroundStyle(AppColors.teal)
-                        .frame(width: CardLayout.playSize, height: CardLayout.playSize)
-                        .background(.white.opacity(0.75), in: Circle())
-                        .padding(CardLayout.playInset)
-                        .contentShape(Rectangle())   // مساحة ضغط أكبر من الدائرة
-                }
-                .buttonStyle(.plain)
-                .disabled(videoURL == nil)          // ما فيه مقطع = الزر باهت
-                .opacity(videoURL == nil ? 0.4 : 1)
-                .accessibilityLabel(player == nil ? "تشغيل فيديو \(alert.name) بلغة الإشارة" : "إيقاف الفيديو")
-            }
-
-            // الاسم والتوقل
-            HStack {
-                Text(alert.name)
-                    .font(.system(size: CardLayout.nameSize, weight: .semibold))
-                    .foregroundStyle(AppColors.primaryText)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .frame(height: CardLayout.iconTileHeight)
+                .accessibilityHidden(true)
 
                 Toggle(alert.name, isOn: $alert.isOn)
                     .labelsHidden()
@@ -145,22 +150,26 @@ struct AlertCard: View {
                     .environment(\.layoutDirection, .leftToRight)
                     .scaleEffect(CardLayout.toggleScale)
                     .frame(width: 64 * CardLayout.toggleScale, height: 28 * CardLayout.toggleScale)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, CardLayout.rowPadding)
         }
-        .padding([.horizontal, .top], CardLayout.cardPadding)
+        .padding(CardLayout.cardPadding)
         .background(AppColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: CardLayout.cardRadius, style: .continuous))
         .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
-        // لما يخلص المقطع ترجع الأيقونة
+        .onAppear { preparePlayer() }
+        // لما يخلص المقطع يرجع لأول لقطة ويطلع زر التشغيل
         .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
             if let item = note.object as? AVPlayerItem, item === player?.currentItem {
-                stopVideo()
+                player?.seek(to: .zero)
+                isPlaying = false
             }
         }
         // إذا راح المستخدم لصفحة ثانية، يوقف المقطع
-        .onDisappear { stopVideo() }
+        .onDisappear {
+            player?.pause()
+            isPlaying = false
+        }
         // In edit mode the whole card is one button
         .overlay {
             if isEditing {
@@ -170,6 +179,55 @@ struct AlertCard: View {
                 .accessibilityLabel("تعديل \(alert.name)")
             }
         }
+    }
+
+    // MARK: مستطيل المقطع
+
+    private var videoArea: some View {
+        ZStack {
+            // خلفية فاتحة من لون التنبيه
+            RoundedRectangle(cornerRadius: CardLayout.videoRadius, style: .continuous)
+                .fill(tileColor.opacity(0.3))
+
+            if let player {
+                PlayerLayerView(player: player)
+            }
+
+            // زر التشغيل في النص، يختفي وقت التشغيل
+            if !isPlaying {
+                Image(systemName: "play.fill")
+                    .font(.system(size: CardLayout.playSize * 0.4, weight: .bold))
+                    .foregroundStyle(AppColors.teal)
+                    .frame(width: CardLayout.playSize, height: CardLayout.playSize)
+                    .background(.white.opacity(0.85), in: Circle())
+                    .opacity(videoURL == nil ? 0.4 : 1)   // ما فيه مقطع = الزر باهت
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: CardLayout.videoHeight)
+        .clipShape(RoundedRectangle(cornerRadius: CardLayout.videoRadius, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: CardLayout.videoRadius, style: .continuous))
+        // الضغط على المستطيل كله يشغل أو يوقف
+        .onTapGesture {
+            withAnimation { togglePlay() }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(isPlaying ? "إيقاف فيديو \(alert.name)" : "تشغيل فيديو \(alert.name) بلغة الإشارة")
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+// MARK: - مكان مقاطع لغة الإشارة
+// التنبيه له مقطع إذا فيه ملف mp4 بنفس مفتاحه، مثل adhan.mp4
+
+enum SignVideo {
+    static func url(for key: String) -> URL? {
+        Bundle.main.url(forResource: key, withExtension: "mp4")
+    }
+
+    static func exists(for key: String) -> Bool {
+        url(for: key) != nil
     }
 }
 

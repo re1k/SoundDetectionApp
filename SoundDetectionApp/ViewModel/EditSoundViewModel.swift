@@ -12,13 +12,25 @@ final class EditSoundViewModel {
     var selectedIcon: Int
     var showsSaveError = false
 
+    /// اسم التنبيه (مسودة): يتغير بس في تنبيهات المستخدم
+    var name: String
+
     private let alert: SoundAlert
 
     let patterns = EditOptions.patterns
     let colors = EditOptions.colors
     let icons = AlertIcon.all
 
-    var title: String { alert.name }
+    /// التنبيهات الأساسية (اللي لها مقطع) اسمها ثابت، وتنبيهات المستخدم اسمها يتغير
+    var canRename: Bool { !SignVideo.exists(for: alert.key) }
+
+    /// الاسم بدون مسافات زايدة
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// ما ينحفظ تنبيه اسمه فاضي
+    var canSave: Bool { !canRename || !trimmedName.isEmpty }
+
+    var title: String { canRename && !trimmedName.isEmpty ? trimmedName : alert.name }
     var theme: AlertTheme { .picked(selectedColor, or: alert.theme) }
     var watchColor: Color {
         selectedColor == -1 ? alert.theme.background : colors[selectedColor]
@@ -26,6 +38,7 @@ final class EditSoundViewModel {
 
     init(alert: SoundAlert) {
         self.alert = alert
+        name = alert.name
         strength = alert.strength
         selectedPattern = alert.pattern
         selectedColor = EditOptions.colors.indices.contains(alert.colorIndex)
@@ -40,6 +53,10 @@ final class EditSoundViewModel {
         if selectedIcon != alert.iconIndex {
             alert.imageName = ""
             alert.photo = nil
+        }
+        // الاسم الجديد، لتنبيهات المستخدم بس
+        if canRename && !trimmedName.isEmpty {
+            alert.name = trimmedName
         }
         alert.pattern = selectedPattern
         alert.iconIndex = selectedIcon
