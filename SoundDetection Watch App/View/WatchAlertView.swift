@@ -1,4 +1,3 @@
-// Target: Watch only
 import SwiftUI
 import WatchKit
 
@@ -17,6 +16,12 @@ struct WatchAlertView: View {
                                    data: data)
     }
 
+    // Picture size follows the watch size
+    private var pictureSize: CGFloat {
+        let ratio: CGFloat = viewModel.photo == nil ? 0.55 : 0.68
+        return WKInterfaceDevice.current().screenBounds.width * ratio
+    }
+
     var body: some View {
         ZStack {
             AppColors.background
@@ -26,13 +31,14 @@ struct WatchAlertView: View {
                 .padding(8)
                 .blur(radius: 5)
 
-            VStack(spacing: AppDesign.Spacing.medium) {
-                picture
-                    .frame(height: 60)
+            VStack(spacing: AppDesign.Spacing.small) {
+                WatchAlertPicture(viewModel: viewModel, size: pictureSize)
 
                 Text(viewModel.title)
                     .font(.system(size: AppDesign.FontSize.medium, weight: .bold))
                     .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
             }
             .foregroundStyle(viewModel.foreground)
             .padding()
@@ -42,22 +48,35 @@ struct WatchAlertView: View {
             await viewModel.vibrate()
         }
     }
+}
 
-    @ViewBuilder private var picture: some View {
-        if let data = viewModel.photo, let photo = UIImage(data: data) {
-            Image(uiImage: photo)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 60, height: 60)
-                .clipShape(Circle())
-        } else if UIImage(named: viewModel.image) != nil {
-            Image(viewModel.image)
-                .resizable()
-                .scaledToFit()
-        } else {
-            AlertIconView(icon: viewModel.icon)
-                .font(.system(size: 52))
+// Photo, asset image, question mark, or icon: used by the alert screen and the list
+struct WatchAlertPicture: View {
+
+    let viewModel: WatchAlertViewModel
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let data = viewModel.photo, let photo = UIImage(data: data) {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
+            } else if UIImage(named: viewModel.image) != nil {
+                Image(viewModel.image)
+                    .resizable()
+                    .scaledToFit()
+            } else if viewModel.image == "questionmark" || viewModel.image.hasPrefix("word_") {
+                Image(systemName: "questionmark")
+                    .font(.system(size: size * 0.7, weight: .bold))
+            } else {
+                AlertIconView(icon: viewModel.icon)
+                    .font(.system(size: size * 0.8))
+            }
         }
+        .frame(width: size, height: size)
     }
 }
 

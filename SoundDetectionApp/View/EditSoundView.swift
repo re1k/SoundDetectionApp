@@ -2,6 +2,7 @@
 import SwiftUI
 import SwiftData
 import AVKit
+import PhotosUI
 
 // MARK: - Edit Alert Screen
 
@@ -14,6 +15,11 @@ struct EditSoundView: View {
 
     @State private var viewModel: EditSoundViewModel
 
+    // صورة تنبيه المستخدم، وما تنحفظ إلا مع زر الحفظ
+    private let alert: SoundAlert
+    @State private var photoItem: PhotosPickerItem?
+    @State private var newPhoto: Data?
+
     // MARK: فيديو لغة الإشارة
     private let videoKey: String            // مفتاح التنبيه، مثل adhan
     @State private var player: AVPlayer?    // ينجهز أول ما تفتح الصفحة
@@ -22,6 +28,7 @@ struct EditSoundView: View {
     init(alert: SoundAlert) {
         _viewModel = State(initialValue: EditSoundViewModel(alert: alert))
         videoKey = alert.key
+        self.alert = alert
     }
 
     /// نفس مقاطع الصفحة الرئيسية: adhan.mp4 وغيرها
@@ -179,24 +186,70 @@ struct EditSoundView: View {
     // MARK: - اسم التنبيه (لتنبيهات المستخدم بس)
 
     private var nameCard: some View {
-        VStack(alignment: .leading, spacing: AppDesign.Spacing.small) {
-            sectionTitle("اسم التنبيه", icon: "character.cursor.ibeam")
-
-            TextField("اكتب اسم التنبيه", text: $viewModel.name)
+        HStack(spacing: 10) {
+            TextField("الاسم", text: $viewModel.name)
                 .textFieldStyle(.plain)
+                .multilineTextAlignment(.trailing)
                 .submitLabel(.done)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.cardBackground))
                 .accessibilityLabel("اسم التنبيه")
 
+            Image(systemName: "pencil.line")
+                .font(.title3)
+                .foregroundStyle(AppColors.teal)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.cardBackground))
+        // إطار أحمر إذا الاسم فاضي
+        .overlay {
             if !viewModel.canSave {
-                Text("اكتب اسمًا للتنبيه قبل الحفظ")
-                    .font(.caption)
-                    .foregroundStyle(.red)
+                RoundedRectangle(cornerRadius: 12).stroke(.red, lineWidth: 2)
             }
         }
-        .padding(18)
-        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.surface))
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    // MARK: - صورة التنبيه (بدل الأيقونات لتنبيهات المستخدم)
+
+    private var photoSection: some View {
+        PhotosPicker(selection: $photoItem, matching: .images) {
+            AlertTilePicture(photo: newPhoto ?? alert.photo,
+                             imageName: alert.imageName,
+                             icon: alert.icon,
+                             size: 72)
+                .foregroundStyle(AppColors.teal)
+                .frame(width: 72, height: 72)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "camera.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(.white, AppColors.teal)
+                }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, AppDesign.Spacing.small)
+        .accessibilityLabel("تغيير الصورة")
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    newPhoto = smallPhoto(data)
+                }
+                photoItem = nil
+            }
+        }
+    }
+
+    // The watch only accepts small data, so shrink the picture
+    private func smallPhoto(_ data: Data) -> Data? {
+        guard let image = UIImage(data: data) else { return nil }
+        let scale = min(1, 150 / max(image.size.width, image.size.height))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format)
+            .image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+            .jpegData(compressionQuality: 0.6)
     }
 
     // MARK: - Settings Card
@@ -209,7 +262,12 @@ struct EditSoundView: View {
             Divider()
             colorSection
             Divider()
-            iconSection
+            // تنبيه المستخدم يغير صورته، والأساسي يختار أيقونة
+            if viewModel.canRename {
+                photoSection
+            } else {
+                iconSection
+            }
         }
         .padding(.horizontal, AppDesign.Spacing.medium)
         .padding(.vertical, AppDesign.Spacing.small)
@@ -335,9 +393,15 @@ struct EditSoundView: View {
     
     private var watchPreview: some View {
         VStack(spacing: AppDesign.Spacing.medium) {
-            AlertIconView(icon: viewModel.icons[viewModel.selectedIcon])
-                .font(.system(size: 40))
-                .foregroundStyle(viewModel.theme.iconColor)
+            if viewModel.canRename {
+                AlertTilePicture(photo: newPhoto ?? alert.photo,
+                                 imageName: alert.imageName,
+                                 icon: alert.icon,
+                                 size: 60)
+            } else {
+                AlertIconView(icon: viewModel.icons[viewModel.selectedIcon])
+                    .font(.system(size: 40))
+            }
             
             Text(viewModel.title)
                 .font(.system(size: AppDesign.FontSize.small, weight: .bold))
@@ -367,6 +431,7 @@ struct EditSoundView: View {
     
     private var saveButton: some View {
         Button {
+            if let newPhoto { alert.photo = newPhoto }   // قبل الحفظ
             if viewModel.save(context: context, environment: environment) {
                 dismiss()
             }

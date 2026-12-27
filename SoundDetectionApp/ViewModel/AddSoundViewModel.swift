@@ -5,12 +5,8 @@ import Observation
 @MainActor
 @Observable
 final class AddSoundViewModel {
-    enum Mode { case sound, name }
-
-    var mode: Mode = .sound
-    var userName = ""
-    var newNickname = ""
-    var nicknames: [String] = []
+    var word = ""         // الكلمة اللي ننبه لها
+    var alertTitle = ""   // العنوان اللي يطلع بالتنبيه
 
     var strength = 0.6
     var selectedPattern = 0
@@ -20,6 +16,8 @@ final class AddSoundViewModel {
     var customCategories: [AlertCategory] = []
     var showNewCategory = false
     var showsSaveError = false
+    var isNew = false     // المستخدم يضيف كلمة جديدة
+    var photo: Data?      // صورة الكلمة الجديدة
 
     var color: AlertColor { AlertOptions.colors[selectedColor] }
     var icon: AlertIcon { AlertIcon.all[selectedIcon] }   // نفس أيقونات التعديل
@@ -27,40 +25,54 @@ final class AddSoundViewModel {
     // نفس ترتيب AlertOptions.colors
     private let themes: [AlertTheme] = [.green, .purple, .orange, .blue, .gray, .red, .yellow, .blue]
 
-    // اسم البطاقة في الرئيسية
+    private var spokenWord: String {
+        word.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // العنوان المكتوب، وإذا فاضي ناخذ اسم البطاقة ثم الكلمة
     var title: String {
-        if mode == .name { return namesToDetect.first ?? "" }
-        return selectedCategory ?? "تنبيه جديد"
+        let typed = alertTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !typed.isEmpty { return typed }
+        if !isNew, let selectedCategory { return selectedCategory }
+        return spokenWord.isEmpty ? "تنبيه جديد" : spokenWord
     }
 
-    var canSave: Bool { !title.isEmpty }
+    var canSave: Bool { selectedCategory != nil && !spokenWord.isEmpty }
 
-    // الاسم والألقاب اللي بنبحث عنها
-    var namesToDetect: [String] {
-        let name = userName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? [] : [name] + nicknames
+    // الكلمات الجاهزة، وكل وحدة معها طرق نطقها
+    private let presetWords: [String: [String]] = [
+        "ماما": ["ماما", "يمه"],
+        "بابا": ["بابا", "يبه"],
+        "انتبه": ["انتبه"],
+        "تعال": ["تعال", "تعالي"],
+        "ساعدني": ["ساعدني", "الحقني"]
+    ]
+
+    private var presetCards: [AlertCategory] {
+        [("ماما", "word_mama", "figure.stand.dress", 1),
+         ("بابا", "word_baba", "figure.stand", 3),
+         ("انتبه", "word_watchout", "exclamationmark.octagon.fill", 2),
+         ("تعال", "word_come", "hand.wave.fill", 0),
+         ("ساعدني", "word_help", "figure.fall", 5)]
+            .map { name, image, symbol, index in
+                AlertCategory(name: name, image: image, symbol: symbol,
+                              background: AlertOptions.colors[index].background,
+                              foreground: AlertOptions.colors[index].icon,
+                              colorIndex: index, photo: nil)
+            }
     }
 
-    func addNickname() {
-        let nickname = newNickname.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !nickname.isEmpty, !nicknames.contains(nickname) else { return }
-        nicknames.append(nickname)
-        newNickname = ""
-    }
-
-    func removeNickname(_ nickname: String) {
-        nicknames.removeAll { $0 == nickname }
-    }
-
-    // التصنيفات المضافة تجي قبل "اخرى"
+    // الكلمات الجاهزة، ثم المضافة، ثم "اخرى"
     var allCategories: [AlertCategory] {
-        let base = AlertOptions.categories
-        return Array(base.dropLast()) + customCategories + Array(base.suffix(1))
+        presetCards + customCategories + Array(AlertOptions.categories.suffix(1))
     }
 
-    // البطاقة المختارة، أو nil إذا ما فيه
+    // البطاقة المختارة، وللكلمة الجديدة صورة المستخدم أو علامة استفهام
     var chosenCategory: AlertCategory? {
-        allCategories.first { $0.name == selectedCategory }
+        guard isNew else { return allCategories.first { $0.name == selectedCategory } }
+        return AlertCategory(name: title, image: "questionmark", symbol: "questionmark",
+                             background: color.background, foreground: color.icon,
+                             colorIndex: selectedColor, photo: photo)
     }
 
     func selectIcon(_ index: Int) {
@@ -69,12 +81,12 @@ final class AddSoundViewModel {
     }
 
     func selectCategory(_ category: AlertCategory) {
-        if category.isOther {
-            showNewCategory = true
-        } else {
-            selectedCategory = category.name
-            selectedColor = category.colorIndex
-        }
+        isNew = category.isOther
+        selectedCategory = category.name   // عشان يطلع التحديد على البطاقة
+        word = isNew ? "" : category.name
+        alertTitle = ""
+        photo = nil
+        if !isNew { selectedColor = category.colorIndex }
     }
 
     func addCategory(name: String, photo: Data) {
@@ -86,9 +98,6 @@ final class AddSoundViewModel {
     }
 
     // MARK: - لسا ما تنفذت
-    func playRecording() {}
-    func startRecording() {}
-    func resetRecording() {}
     func playExplanation() {}
 
     // The watch only accepts small data, so shrink the picture
@@ -106,7 +115,6 @@ final class AddSoundViewModel {
     // MARK: - الحفظ
     func save(context: ModelContext, environment: EnvironmentValues) -> Bool {
         guard canSave else { return false }
-        if mode == .name { addNickname() }   // لقب مكتوب وما انضاف
 
         do {
             let count = try context.fetchCount(FetchDescriptor<SoundAlert>())
@@ -118,7 +126,7 @@ final class AddSoundViewModel {
                 iconIndex: selectedIcon)
             alert.pattern = selectedPattern
             alert.strength = strength
-            if mode == .name { alert.spokenNames = namesToDetect }
+            alert.spokenNames = presetWords[spokenWord] ?? [spokenWord]
             if let category = chosenCategory {
                 alert.imageName = category.image
                 alert.photo = category.photo.flatMap(smallPhoto)

@@ -136,8 +136,9 @@ struct AlertCard: View {
                     RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous)
                         .fill(tileColor)
 
-                    AlertIconView(icon: alert.icon)
-                        .font(.system(size: CardLayout.iconSize))
+                    AlertTilePicture(photo: alert.photo,
+                                     imageName: alert.imageName,
+                                     icon: alert.icon)
                         .foregroundStyle(AlertTheme.picked(alert.colorIndex, or: alert.theme).iconColor)
                 }
                 .frame(maxWidth: .infinity)
@@ -252,4 +253,45 @@ private struct PlayerLayerView: UIViewRepresentable {
 private final class PlayerUIView: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+}
+
+// صورة المستخدم، أو صورة Assets، أو أيقونة الكلمة، أو الأيقونة العادية
+struct AlertTilePicture: View {
+    let photo: Data?
+    let imageName: String?
+    let icon: AlertIcon
+    var size: CGFloat = 34
+
+    // نفس رموز البطاقات في صفحة الإضافة
+    private let wordSymbols = [
+        "word_mama": "figure.stand.dress",
+        "word_baba": "figure.stand",
+        "word_watchout": "exclamationmark.octagon.fill",
+        "word_come": "hand.wave.fill",
+        "word_help": "figure.fall",
+        "questionmark": "questionmark"
+    ]
+
+    var body: some View {
+        if let photo, let image = UIImage(data: photo) {
+            let side = size <= 34 ? size * 0.75 : size
+
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: side, height: side)
+                .clipShape(Circle())
+        } else if let imageName, UIImage(named: imageName) != nil {
+            Image(imageName)
+                .resizable()
+                .scaledToFit()
+                .frame(height: size)
+        } else if let symbol = wordSymbols[imageName ?? ""] {
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.6, weight: .bold))
+        } else {
+            AlertIconView(icon: icon)
+                .font(.system(size: size * 0.6))
+        }
+    }
 }

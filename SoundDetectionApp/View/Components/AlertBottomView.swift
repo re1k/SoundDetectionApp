@@ -10,7 +10,6 @@ struct AlertBottomView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            categoriesGrid
             watchPreview
             SaveButton {
                 if viewModel.save(context: context, environment: environment) {
@@ -22,51 +21,6 @@ struct AlertBottomView: View {
         .padding(.bottom, 16)
         .alert("تعذّر الحفظ", isPresented: $viewModel.showsSaveError) {
             Button("حسنًا", role: .cancel) { }
-        }
-        .sheet(isPresented: $viewModel.showNewCategory) {
-            NewCategoryView(existingNames: viewModel.allCategories.map(\.name),
-                            onSave: { viewModel.addCategory(name: $0, photo: $1) })
-                .environment(\.layoutDirection, .rightToLeft)
-                .presentationDetents([.height(480)])
-                .presentationDragIndicator(.visible)
-        }
-    }
-
-    // MARK: - البطاقات
-    private var categoriesGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-            ForEach(viewModel.allCategories, id: \.name) { category in
-                Button {
-                    viewModel.selectCategory(category)
-                } label: {
-                    categoryCard(category)
-                }
-                .accessibilityLabel(category.name)
-            }
-        }
-        .padding(.horizontal, 40)
-        .padding(.vertical, 22)
-        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.cardBackground))
-    }
-
-    private func categoryCard(_ category: AlertCategory) -> some View {
-        VStack(spacing: 8) {
-            CategoryImage(category: category, height: 80, photoSize: 74, symbolSize: 55)
-
-            Text(category.name)
-                .font(.subheadline.bold())
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .foregroundStyle(category.foreground)
-        .frame(maxWidth: .infinity)
-        .frame(height: 136)
-        .background(RoundedRectangle(cornerRadius: 12).fill(category.background))
-        .overlay {
-            if viewModel.selectedCategory == category.name {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(category.foreground, lineWidth: 3)
-            }
         }
     }
 
@@ -82,7 +36,7 @@ struct AlertBottomView: View {
             VStack(spacing: 10) {
                 if let category = viewModel.chosenCategory {
                     CategoryImage(category: category, height: 70, photoSize: 70, symbolSize: 50)
-                    Text(category.name)
+                    Text(viewModel.title)
                         .font(.subheadline.bold())
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -104,6 +58,69 @@ struct AlertBottomView: View {
     }
 }
 
+// البطاقات الجاهزة، تطلع أعلى الصفحة
+struct AlertCategoriesView: View {
+    @Bindable var viewModel: AddSoundViewModel
+
+    var body: some View {
+        categoriesGrid
+        .sheet(isPresented: $viewModel.showNewCategory) {
+            NewCategoryView(existingNames: viewModel.allCategories.map(\.name),
+                            onSave: { viewModel.addCategory(name: $0, photo: $1) })
+                .environment(\.layoutDirection, .rightToLeft)
+                .presentationDetents([.height(480)])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    // MARK: - البطاقات
+    private var categoriesGrid: some View {
+        VStack(spacing: 14) {
+            // عنوان قصير يوضح وش هذي البطاقات
+            HStack(spacing: 8) {
+                SectionHeader(title: "تنبيهات", icon: "square.grid.2x2.fill")
+            }
+            .environment(\.layoutDirection, .leftToRight)   // stays on the right
+            .accessibilityAddTraits(.isHeader)
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(viewModel.allCategories, id: \.name) { category in
+                    Button {
+                        viewModel.selectCategory(category)
+                    } label: {
+                        categoryCard(category)
+                    }
+                    .accessibilityLabel(category.name)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.cardBackground))
+    }
+    private func categoryCard(_ category: AlertCategory) -> some View {
+        VStack(spacing: 8) {
+            CategoryImage(category: category, height: 80, photoSize: 74, symbolSize: 55)
+
+            Text(category.name)
+                .font(.subheadline.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        .foregroundStyle(category.foreground)
+        .frame(maxWidth: .infinity)
+        .frame(height: 136)
+        .background(RoundedRectangle(cornerRadius: 12).fill(category.background))
+        .overlay {
+            if viewModel.selectedCategory == category.name {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(category.foreground, lineWidth: 3)
+            }
+        }
+    }
+}
+
 // صورة المستخدم، أو صورة Assets، أو أيقونة بديلة
 struct CategoryImage: View {
     let category: AlertCategory
@@ -112,7 +129,13 @@ struct CategoryImage: View {
     let symbolSize: CGFloat
 
     var body: some View {
-        if let data = category.photo, let photo = UIImage(data: data) {
+            if category.isOther {
+                // زر الإضافة
+                Image(systemName: "plus")
+                    .font(.system(size: symbolSize, weight: .bold))
+                    .frame(height: height)
+            }
+        else if let data = category.photo, let photo = UIImage(data: data) {
             Image(uiImage: photo)
                 .resizable()
                 .scaledToFill()
@@ -175,5 +198,25 @@ struct IconView: View {
         }
         .font(.system(size: size))
         .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+// عنوان قصير مع أيقونة، على اليمين
+struct SectionHeader: View {
+    let title: String
+    let icon: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Spacer()
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(AppColors.primaryText)
+            Image(systemName: icon)
+                .foregroundStyle(AppColors.teal)
+                .accessibilityHidden(true)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityAddTraits(.isHeader)
     }
 }

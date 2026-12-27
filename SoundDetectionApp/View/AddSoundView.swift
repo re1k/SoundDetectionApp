@@ -1,10 +1,11 @@
 import SwiftUI
+import PhotosUI
 
 struct AddSoundView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel = AddSoundViewModel()
     @State private var colorPage: Int? = 0
-    @State private var iconPage: Int? = 0
+    @State private var photoItem: PhotosPickerItem?
 
     private let teal = AppColors.teal
 
@@ -12,16 +13,18 @@ struct AddSoundView: View {
         ScrollView {
             VStack(spacing: AppDesign.Spacing.large) {
                 header
-                modePicker
+                AlertCategoriesView(viewModel: viewModel)
 
-                if viewModel.mode == .sound {
-                    recorderCard
-                } else {
-                    nameCard
+                // الخيار الثاني: كلمة جديدة
+                if viewModel.isNew {
+                    newWordCard
                 }
 
-                settingsCard
-                AlertBottomView(viewModel: viewModel)
+                // بعد الاختيار تطلع الإعدادات
+                if viewModel.selectedCategory != nil {
+                    settingsCard
+                    AlertBottomView(viewModel: viewModel)
+                }
             }
             .padding(.horizontal, 26)
             .padding(.vertical, AppDesign.Spacing.small)
@@ -75,145 +78,75 @@ struct AddSoundView: View {
         }
     }
 
-    // MARK: - صوت أو اسم
-    private var modePicker: some View {
-        Picker("نوع التنبيه", selection: $viewModel.mode) {
-            Text("صوت").tag(AddSoundViewModel.Mode.sound)
-            Text("اسمي").tag(AddSoundViewModel.Mode.name)
-        }
-        .pickerStyle(.segmented)
-    }
-
-    // MARK: - الاسم
-    private var nameCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("اسمك", icon: "person.fill")
-
-            TextField("اكتب اسمك بالعربي", text: $viewModel.userName)
-                .textFieldStyle(.plain)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.cardBackground))
-
-            HStack {
-                TextField("لقب (مثل: أبو فهد)", text: $viewModel.newNickname)
-                    .textFieldStyle(.plain)
-                    .submitLabel(.done)
-                    .onSubmit { viewModel.addNickname() }
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.cardBackground))
-
-                Button {
-                    viewModel.addNickname()
-                } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(teal)
-                        .frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("إضافة لقب")
-            }
-
-            if !viewModel.nicknames.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(viewModel.nicknames, id: \.self) { nickname in
-                            Button {
-                                viewModel.removeNickname(nickname)
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Text(nickname)
-                                    Image(systemName: "xmark")
-                                        .font(.caption2)
-                                }
-                                .font(.subheadline)
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(Capsule().fill(teal))
-                            }
-                            .accessibilityLabel("حذف \(nickname)")
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
-            }
-        }
-        .padding(18)
-        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.surface))
-    }
-
-    // MARK: - التسجيل
-    private var recorderCard: some View {
-        VStack(spacing: 8) {
-            waveform
-
-            GlassEffectContainer(spacing: 10) {
-                HStack(spacing: 14) {
-                    smallButton("play.fill", label: "تشغيل", action: { viewModel.playRecording() })
-
-                    Button {
-                        viewModel.startRecording()
-                    } label: {
-                        Circle()
-                            .fill(Color(red: 0.72, green: 0.22, blue: 0.19))
-                            .frame(width: 30, height: 30)
-                    }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .accessibilityLabel("تسجيل")
-
-                    smallButton("arrow.clockwise", label: "إعادة", action: { viewModel.resetRecording() })
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.surface))
-    }
-
-    private var waveform: some View {
-        HStack(spacing: 2.5) {
-            ForEach(0..<60, id: \.self) { i in
-                // ارتفاع الأعمدة: أطول في المنتصف
-                let distance = abs(Double(i) - 29.5) / 30
-                let height = 8 + (1 - distance) * 42 * (i % 3 == 0 ? 1 : (i % 2 == 0 ? 0.65 : 0.4))
-
-                Capsule()
-                    .fill(teal)
-                    .frame(width: 2, height: height)
-            }
-        }
-        .frame(height: 56)
-        .accessibilityHidden(true)
-    }
-
-    private func smallButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(teal)
-                .frame(width: 22, height: 22)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .accessibilityLabel(label)
-    }
-
-    // MARK: - الإعدادات
-    private var settingsCard: some View {
-        VStack(spacing: 14) {
-            strengthSection
-            Divider()
-            patternSection
-            Divider()
-            colorSection
-            Divider()
-            iconSection
+    // MARK: - كلمة جديدة: الكلمة والعنوان والصورة
+    private var newWordCard: some View {
+        VStack(spacing: 12) {
+            inputField("الكلمة", icon: "ear.fill", text: $viewModel.word)
+            inputField("العنوان", icon: "pencil.line", text: $viewModel.alertTitle)
+            photoButton
         }
         .padding(18)
         .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.cardBackground))
     }
 
+    // صورة اختيارية
+    private var photoButton: some View {
+        PhotosPicker(selection: $photoItem, matching: .images) {
+            Group {
+                if let data = viewModel.photo, let image = UIImage(data: data) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image(systemName: "photo.badge.plus")
+                        .font(.title2)
+                        .foregroundStyle(teal)
+                }
+            }
+            .frame(width: 64, height: 64)
+            .background(AppColors.background)
+            .clipShape(Circle())
+        }
+        .accessibilityLabel("إضافة صورة")
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            Task {
+                viewModel.photo = try? await item.loadTransferable(type: Data.self)
+                photoItem = nil
+            }
+        }
+    }
+
+    private func inputField(_ placeholder: String, icon: String, text: Binding<String>) -> some View {
+        HStack(spacing: 10) {
+            TextField(placeholder, text: text)
+                .textFieldStyle(.plain)
+                .multilineTextAlignment(.trailing)   // text on the right
+                .submitLabel(.done)
+
+            Image(systemName: icon)                  // last item = far right
+                .font(.title3)
+                .foregroundStyle(teal)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(AppColors.background))
+        .environment(\.layoutDirection, .leftToRight)   // fixed positions
+    }
+
+    // MARK: - الإعدادات
+    private var settingsCard: some View {
+        VStack(spacing: 14) {
+            colorSection
+            Divider()
+            strengthSection
+            Divider()
+            patternSection
+        }
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 16).fill(AppColors.cardBackground))
+    }
     private func sectionTitle(_ title: String, icon: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
@@ -298,38 +231,6 @@ struct AddSoundView: View {
                 }
         }
         .accessibilityLabel(AlertOptions.colors[index].name)
-    }
-
-    // MARK: - الأيقونات
-    private var iconSection: some View {
-        VStack(spacing: 10) {
-            sectionTitle("الأيقونة", icon: "photo")
-
-            pager(current: $iconPage) { page in
-                HStack {
-                    // الصفحة الأولى من 0 إلى 4، والثانية من 5 إلى 8
-                    ForEach(page == 0 ? 0 ..< 5 : 5 ..< AlertIcon.all.count, id: \.self) { index in
-                        iconButton(index)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-            }
-        }
-    }
-
-    private func iconButton(_ index: Int) -> some View {
-        let isSelected = viewModel.selectedIcon == index
-
-        return Button {
-            viewModel.selectIcon(index)
-        } label: {
-            AlertIconView(icon: AlertIcon.all[index])
-                .font(.system(size: 19))
-                .foregroundStyle(isSelected ? .white : .black)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(isSelected ? teal : .clear))
-        }
-        .accessibilityLabel("الأيقونة \(index + 1)")
     }
 
     // MARK: - صفحتين تنسحب + النقاط
