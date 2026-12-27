@@ -30,67 +30,54 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: AppDesign.Spacing.medium) {
+                VStack(spacing: HomeLayout.sectionSpacing) {
 
                     // ١. التنبيهات الأساسية
                     if !mainAlerts.isEmpty {
-                        sectionHeader("التنبيهات الأساسية", note: "مع شرح بلغة الإشارة")
+                        VStack(spacing: HomeLayout.titleToCards) {
+                            sectionHeader("التنبيهات الأساسية")
 
-                        LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
-                            ForEach(mainAlerts) { alert in
-                                card(for: alert)
+                            LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
+                                ForEach(mainAlerts) { alert in
+                                    card(for: alert)
+                                }
                             }
                         }
                     }
 
                     // ٢. تنبيهاتي
-                    sectionHeader("تنبيهاتي", note: "اللي أضفتها أنت")
-                        .padding(.top, AppDesign.Spacing.small)
+                    VStack(spacing: HomeLayout.titleToCards) {
+                        sectionHeader("تنبيهاتي")
 
-                    LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
-                        ForEach(myAlerts) { alert in
-                            card(for: alert)
+                        LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
+                            ForEach(myAlerts) { alert in
+                                card(for: alert)
+                            }
+                            addCard
                         }
-                        addCard
                     }
                 }
                 .padding(.horizontal, AppDesign.Spacing.medium)
-                .padding(.vertical, AppDesign.Spacing.small)
+                .padding(.top, HomeLayout.topPadding)
+                .padding(.bottom, AppDesign.Spacing.large)
             }
             .background(AppColors.background)
-            .navigationTitle("الرئيسية")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            #endif
             .toolbar {
-                // العنوان في الوسط
-                ToolbarItem(placement: .principal) {
-                    Text("الرئيسية")
-                        .font(AppDesign.Fonts.bold)
-                        .foregroundStyle(AppColors.primaryText)
-                }
-                // زر التعديل
-                ToolbarItem(placement: .navigation) {
+                // زر التعديل فوق العنوان على اليمين
+                // (بداية الشريط = يمين الشاشة بالعربي)
+                ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        viewModel.toggleEditing()
+                        withAnimation { viewModel.toggleEditing() }
                     } label: {
                         Image(systemName: viewModel.isEditing ? "checkmark" : "slider.horizontal.3")
                             .foregroundStyle(AppColors.teal)
                     }
                     .accessibilityLabel(viewModel.isEditing ? "تم" : "تعديل")
                 }
-                // زر الإضافة
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        isAddingSound = true
-                    } label: {
-                        Image(systemName: "plus")
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(AppColors.teal)
-                    }
-                    .accessibilityLabel("إضافة تنبيه")
-                }
             }
+            #endif
             // The tapped card grows into its edit screen
             .navigationDestination(item: $viewModel.selectedAlert) { alert in
                 EditSoundView(alert: alert)
@@ -118,17 +105,13 @@ struct HomeView: View {
 
     // MARK: - عنوان القسم
 
-    private func sectionHeader(_ title: String, note: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.system(size: AppDesign.FontSize.regular, weight: .bold))
-                .foregroundStyle(.black)
-                .accessibilityAddTraits(.isHeader)
-
-            Spacer()
-
-        }
-        .padding(.horizontal, 4)
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: AppDesign.FontSize.title, weight: .bold))
+            .foregroundStyle(.black)
+            .accessibilityAddTraits(.isHeader)
+            .frame(maxWidth: .infinity, alignment: .leading)   // يمين الشاشة بالعربي
+            .padding(.horizontal, 4)
     }
 
     // MARK: - كرت "أضف تنبيه" المنقط
@@ -156,6 +139,15 @@ struct HomeView: View {
         .disabled(viewModel.isEditing)
         .accessibilityLabel("إضافة تنبيه")
     }
+}
+
+// MARK: - المسافات في الصفحة الرئيسية
+// العبي بالأرقام هنا لين يصير التوزيع مرتاح لعينك.
+
+enum HomeLayout {
+    static let topPadding: CGFloat     = 8    // المسافة فوق أول عنوان
+    static let titleToCards: CGFloat   = 12   // بين العنوان والكروت اللي تحته
+    static let sectionSpacing: CGFloat = 32   // بين القسم الأول والثاني
 }
 
 #Preview {
