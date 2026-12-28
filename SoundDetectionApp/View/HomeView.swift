@@ -122,9 +122,7 @@ struct HomeView: View {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: "plus")
-                    .font(.system(size: AppDesign.FontSize.medium, weight: .semibold))
-                Text("أضف تنبيه")
-                    .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                    .font(.system(size: AppDesign.FontSize.title, weight: .semibold))
             }
             .foregroundStyle(AppColors.teal)
             .frame(maxWidth: .infinity, minHeight: 90)

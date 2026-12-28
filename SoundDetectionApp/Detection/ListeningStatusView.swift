@@ -1,10 +1,3 @@
-//
-//  ListeningStatusView.swift
-//  SoundDetectionApp (Target: iPhone only)
-//
-//  `.soundDetection(alerts)` on the home screen: starts listening, keeps the
-//  detector in sync with the cards' toggles, and shows a small status bar at the bottom.
-//
 
 import SwiftUI
 
@@ -22,7 +15,10 @@ private struct SoundDetectionModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .bottom) { ListeningStatusView(controller: controller) }
+          //(HIDE DURING USER TEST)
+          //.safeAreaInset(edge: .bottom) {
+          //ListeningStatusView(controller: controller)
+          // }
             .onAppear {
                 controller.update(from: alerts)
                 controller.start()

@@ -1,56 +1,135 @@
-//
-//  SplashView.swift
-//  SoundDetectionApp — IPhone/View
-//
-//  شاشة البداية: خلفية بتدرجات ناعمة من ألوان التطبيق،
-//  الشعار يترسم بالأنيميشن، وبعده يطلع "مرحبًا بك" بتأثير التلاشي.
-//
-
 import SwiftUI
 
 struct SplashView: View {
 
-    /// يشتغل لما يخلص الأنيميشن، عشان ننتقل للصفحة الرئيسية
+    /// يشتغل لما يخلص الأنيميشن والنموذج، عشان ننتقل للصفحة الرئيسية
     var onFinish: () -> Void = { }
 
-    /// كم ثانية تبقى الشاشة
-    var duration: Double = 4.0
+    /// وقت رسم كل جزء: الأذن، الاستفهام، الصوت
+    var partTime: Double = 1.6
 
-    /// متى يبدأ يطلع النص (بعد ما يخلص الشعار تقريبًا)
-    var textDelay: Double = 0.8
-
-    @State private var showText = false
+    @State private var progress: CGFloat = 0
+    @State private var ready = false
+    @State private var shake: CGFloat = 0
+    @State private var buzz = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             SplashBackground()
 
-            VStack(spacing: 40) {
-                LogoView(animated: true)
-                    .frame(width: 230)
+            Glow()
 
-                Text("مرحبًا بك")
-                    .font(AppDesign.Fonts.bold)
-                    .foregroundStyle(AppColors.teal)
-                    .opacity(showText ? 1 : 0)                       // التلاشي
-                    .offset(y: showText || reduceMotion ? 0 : 12)    // يطلع لفوق شوي
+            LogoProgressView(progress: progress, shake: shake)
+                .frame(width: 210)
+                .sensoryFeedback(.impact(weight: .heavy), trigger: buzz)
+                .sensoryFeedback(.success, trigger: ready)
+                .accessibilityElement()
+                .accessibilityLabel("جاري التحميل")
+
+            // ثلاث نقاط تحت الشعار، تختفي لما يجهز
+            LoadingDots()
+                .offset(y: 110)
+                .opacity(ready ? 0 : 1)
+        }
+        .task { await run() }
+    }
+
+    private func run() async {
+        await wait(0.3)   // الشاشة تطلع أول، بعدين يبدأ التحميل
+        NameSpotter.shared.loadModel()
+
+        // أول ثلاثة أجزاء، نفس الوقت لكل واحد
+        withAnimation(.linear(duration: partTime * 3)) { progress = 0.6 }
+        await wait(partTime * 3)
+
+        // آخر جزئين: ينرسمون ويهتزون، ويتكررون لين يخلص التحميل
+        repeat {
+            if Task.isCancelled { return }
+            progress = 0.6
+            await wait(0.1)
+            withAnimation(.linear(duration: 0.8)) { progress = 1 }
+            await wait(0.8)
+            await vibrate()
+            await wait(0.3)
+        } while ModelStatus.shared.isLoading
+
+        // جاهز
+        withAnimation(.easeOut(duration: 0.3)) { ready = true }
+        await wait(0.8)
+        onFinish()
+    }
+
+    // هزة يمين ويسار مع رجفة في الجوال
+    private func vibrate() async {
+        for i in 0..<6 {
+            buzz += 1
+            if !reduceMotion {
+                withAnimation(.linear(duration: 0.08)) { shake = i.isMultiple(of: 2) ? 8 : -8 }
             }
-            .offset(y: -20)
+            await wait(0.08)
         }
-        .task {
-            try? await Task.sleep(for: .seconds(textDelay))
-            withAnimation(.easeOut(duration: 0.9)) { showText = true }
+        withAnimation(.linear(duration: 0.08)) { shake = 0 }
+    }
 
-            try? await Task.sleep(for: .seconds(duration - textDelay))
-            onFinish()
+    private func wait(_ seconds: Double) async {
+        try? await Task.sleep(for: .seconds(seconds))
+    }
+}
+
+// MARK: - هالة تنبض
+
+private struct Glow: View {
+    @State private var pulsing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Circle()
+            .fill(RadialGradient(
+                colors: [.white, .white.opacity(0.1), AppColors.teal.opacity(0.2),
+                         AppColors.blue.opacity(0.01), .clear],
+                center: .center, startRadius: 0, endRadius: 300))
+            .frame(width: 500, height: 800)
+            .scaleEffect(pulsing ? 1.1 : 0.92)
+            .opacity(pulsing ? 1 : 0.65)
+            .accessibilityHidden(true)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+                    pulsing = true
+                }
+            }
+    }
+}
+
+// MARK: - ثلاث نقاط التحميل
+
+private struct LoadingDots: View {
+    @State private var jumping = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(0..<3, id: \.self) { i in
+                Circle()
+                    .fill(AppColors.teal)
+                    .frame(width: 10, height: 10)
+                    .offset(y: jumping ? -8 : 0)
+                    .opacity(jumping ? 1 : 0.35)
+                    // كل نقطة تتأخر شوي عن اللي قبلها
+                    .animation(reduceMotion ? nil :
+                        .easeInOut(duration: 0.5)
+                        .repeatForever(autoreverses: true)
+                        .delay(Double(i) * 0.17),
+                        value: jumping)
+            }
         }
+        .accessibilityHidden(true)
+        .onAppear { jumping = true }
     }
 }
 
 // MARK: - الخلفية
-
-/// خلفية بتدرجات متداخلة: أبيض فوق، هالة زرقاء حول مركز فاتح، وتركوازي فاتح تحت.
 private struct SplashBackground: View {
     var body: some View {
         ZStack {
@@ -78,6 +157,7 @@ private struct SplashBackground: View {
         .ignoresSafeArea()
     }
 }
+
 
 // MARK: - المعاينة
 

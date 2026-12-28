@@ -4,6 +4,7 @@
 import CoreML
 import Foundation
 @preconcurrency import WhisperKit   // the engine that runs Voho
+import Observation
 
 /// Loads the Voho model and turns audio into Arabic text.
 actor VohoTranscriber {
@@ -40,6 +41,15 @@ actor VohoTranscriber {
     }
 }
 
+
+// What the screen needs to know about the model
+@MainActor @Observable
+final class ModelStatus {
+    static let shared = ModelStatus()
+    var isLoading = false
+    var failed = false
+}
+
 /// Collects audio and reports the alert key when one of its names is heard.
 nonisolated final class NameSpotter: @unchecked Sendable {
     static let shared = NameSpotter()
@@ -58,6 +68,7 @@ nonisolated final class NameSpotter: @unchecked Sendable {
     private var newSamples = 0
     private var busy = false
     private var ready = false
+    private var loading = false
     private var names: [String: [String]] = [:]   // alert key -> name and nicknames
     private var lastSent: [String: Date] = [:]
     private var onMatch: (@Sendable (String) -> Void)?
@@ -73,16 +84,35 @@ nonisolated final class NameSpotter: @unchecked Sendable {
             self.onText = onText
             self.onMatch = onMatch
         }
-        onText("جاري تحميل النموذج…")
+        loadModel()
+    }
+
+    // Also used by the retry button
+    func loadModel() {
+        let shouldLoad = lock.withLock {
+            guard !ready, !loading else { return false }
+            loading = true
+            return true
+        }
+        guard shouldLoad else { return }
+
         Task {
+            await MainActor.run {
+                ModelStatus.shared.isLoading = true
+                ModelStatus.shared.failed = false
+            }
+            var success = false
             do {
                 try await transcriber.load()
-                lock.withLock { ready = true }
-                print("Voho is ready")
-                onText("النموذج جاهز")
+                success = true
             } catch {
                 print("Voho failed to load: \(error)")
-                onText("تعذّر تحميل النموذج")
+            }
+            let loaded = success
+            lock.withLock { ready = loaded; loading = false }
+            await MainActor.run {
+                ModelStatus.shared.isLoading = false
+                ModelStatus.shared.failed = !loaded
             }
         }
     }
@@ -120,7 +150,6 @@ nonisolated final class NameSpotter: @unchecked Sendable {
             do {
                 let text = try await transcriber.text(from: chunk)
                 print("Voho heard: \(text)")
-                lock.withLock { onText }?("سمع: \(text)")
                 report(text)
             } catch {
                 print("Voho error: \(error)")

@@ -1,13 +1,3 @@
-//
-//  LogoView.swift
-//  SoundDetectionApp — IPhone/DesignSystem
-//
-//  شعار التطبيق مرسوم بالكود، مع أنيميشن اختياري لشاشة البداية.
-//
-//  ثابت:      LogoView().frame(width: 200)
-//  متحرك:     LogoView(animated: true).frame(width: 240)
-//
-
 import SwiftUI
 
 // MARK: - الشعار
@@ -185,6 +175,52 @@ private struct LogoPartShape: Shape {
         let move = CGAffineTransform(translationX: -LogoPart.originX, y: -LogoPart.originY)
             .concatenating(CGAffineTransform(scaleX: s, y: s))
         return part.path.applying(move)
+    }
+}
+
+// MARK: - الشعار كشريط تحميل
+
+struct LogoProgressView: View, Animatable {
+
+    var progress: CGFloat          // من 0 إلى 1
+    var shake: CGFloat = 0         // هزة الاهتزاز في الآخر
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let s = LogoPart.scale(for: geo.size)
+
+            ZStack {
+                line(.ear, AppColors.teal, 0.0, 0.2, s)
+                line(.question, Color(hex: "092728"), 0.2, 0.4, s)
+                line(.sound, Color(hex: "7FC4C6"), 0.4, 0.6, s)
+                Group {
+                    line(.vibration, Color(hex: "092728"), 0.6, 0.8, s)
+                    line(.smallVibration, Color(hex: "7FC4C6"), 0.8, 1.0, s)
+                }
+                .offset(x: shake * s)
+            }
+        }
+        .aspectRatio(LogoPart.width / LogoPart.height, contentMode: .fit)
+    }
+
+    // خط باهت، وفوقه الخط اللي يتعبى
+    private func line(_ part: LogoPart, _ color: Color,
+                      _ start: CGFloat, _ end: CGFloat, _ s: CGFloat) -> some View {
+        let filled = min(max((progress - start) / (end - start), 0), 1)
+        let style = StrokeStyle(lineWidth: part.lineWidth * s, lineCap: .round, lineJoin: .round)
+
+        return ZStack {
+            LogoPartShape(part: part)
+                .stroke(color.opacity(0.12), style: style)
+            LogoPartShape(part: part)
+                .trim(from: 0, to: filled)
+                .stroke(color, style: style)
+        }
     }
 }
 
