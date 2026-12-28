@@ -34,6 +34,9 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     private let transit = TransitDetector()
     private var lastDoorbellAt = Date.distantPast
     private let inference = DispatchQueue(label: "sound.inference")
+    private static let maxPending = 4   // ~2 s of audio waiting at most
+    private let pendingLock = NSLock()
+    private var pending = 0
 
     init() throws {
         runner = try SoundModelRunner()
@@ -44,7 +47,19 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         Task { await prayer.refreshIfNeeded() }
         transit.start()
         capture.onWindow = { [weak self] window in
-            self?.inference.async { self?.handle(window) }
+            guard let self else { return }
+            // If the model falls behind, drop windows instead of building a growing delay
+            let skip = pendingLock.withLock {
+                if self.pending >= Self.maxPending { return true }
+                self.pending += 1
+                return false
+            }
+            if skip { return }
+            inference.async { [weak self] in
+                guard let self else { return }
+                handle(window)
+                pendingLock.withLock { self.pending -= 1 }
+            }
         }
         try capture.start()
     }

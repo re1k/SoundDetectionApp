@@ -23,7 +23,10 @@ nonisolated final class SoundModelRunner {
                           userInfo: [NSLocalizedDescriptionKey: "SoundModel.mlpackage is missing from the app"])
         }
         let config = MLModelConfiguration()
-        config.computeUnits = .all   // lets iOS use the Neural Engine
+        // CPU only: this model is small and fast on the CPU, and it leaves the Neural Engine
+        // to Voho (Whisper). Sharing the Neural Engine made sound windows wait behind long
+        // transcriptions, so the adhan / iqama were missed while name spotting was on.
+        config.computeUnits = .cpuOnly
         model = try MLModel(contentsOf: url, configuration: config)
     }
 
