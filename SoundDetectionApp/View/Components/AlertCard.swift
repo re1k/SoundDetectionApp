@@ -22,6 +22,11 @@ enum CardLayout {
     static let iconSize: CGFloat     = 20    // حجم الأيقونة
 
     static let toggleScale: CGFloat  = 0.78  // حجم التوقل
+    static let stateSize: CGFloat    = 11    // حجم كلمة "مفعّل / متوقف" فوق التوقل
+
+    // شكل التنبيه المتوقف
+    static let offSaturation: Double = 0     // 0 = رمادي كامل، 1 = ألوان طبيعية
+    static let offOpacity: Double    = 0.5   // كل ما صغر الرقم صار أبهت
 
     // قيم قديمة، خليناها عشان ما يخرب أي ملف ثاني يستخدمها
     static let tileHeight: CGFloat   = 110
@@ -93,6 +98,11 @@ struct AlertCard: View {
             : alert.theme.background
     }
 
+    /// التنبيه المتوقف يصير رمادي وباهت، والمفعّل بألوانه الطبيعية
+    private var offLook: (saturation: Double, opacity: Double) {
+        alert.isOn ? (1, 1) : (CardLayout.offSaturation, CardLayout.offOpacity)
+    }
+
     private func preparePlayer() {
         guard player == nil, let videoURL else { return }
         let newPlayer = AVPlayer(url: videoURL)
@@ -124,40 +134,60 @@ struct AlertCard: View {
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)
+                .opacity(offLook.opacity)
 
             // ٢. مستطيل المقطع، يطلع بس للتنبيه اللي له مقطع
             if videoURL != nil {
                 videoArea
+                    .saturation(offLook.saturation)
+                    .opacity(offLook.opacity)
             }
 
             // ٣. تحت: مستطيل الأيقونة الملون والتوقل
             HStack(spacing: CardLayout.innerSpacing) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous)
-                        .fill(tileColor)
+                // الضغط على مستطيل الأيقونة يفتح إعدادات التنبيه مباشرة
+                Button(action: onSelect) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous)
+                            .fill(tileColor)
 
-                    AlertTilePicture(photo: alert.photo,
-                                     imageName: alert.imageName,
-                                     icon: alert.icon)
-                        .foregroundStyle(AlertTheme.picked(alert.colorIndex, or: alert.theme).iconColor)
+                        AlertTilePicture(photo: alert.photo,
+                                         imageName: alert.imageName,
+                                         icon: alert.icon)
+                            .foregroundStyle(AlertTheme.picked(alert.colorIndex, or: alert.theme).iconColor)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: CardLayout.iconTileHeight)
+                    .contentShape(RoundedRectangle(cornerRadius: CardLayout.tileRadius, style: .continuous))
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: CardLayout.iconTileHeight)
-                .accessibilityHidden(true)
+                .buttonStyle(.plain)
+                .saturation(offLook.saturation)
+                .opacity(offLook.opacity)
+                .accessibilityLabel("إعدادات \(alert.name)")
 
-                Toggle(alert.name, isOn: $alert.isOn)
-                    .labelsHidden()
-                    .tint(AppColors.teal)
-                    .environment(\.layoutDirection, .leftToRight)
-                    .scaleEffect(CardLayout.toggleScale)
-                    .frame(width: 64 * CardLayout.toggleScale, height: 28 * CardLayout.toggleScale)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                // التوقل وفوقه كلمة توضح حالته
+                VStack(spacing: 2) {
+                    Text(alert.isOn ? "مفعّل" : "متوقف")
+                        .font(.system(size: CardLayout.stateSize, weight: .semibold))
+                        .foregroundStyle(alert.isOn ? AppColors.teal : .secondary)
+                        .accessibilityHidden(true)   // التوقل نفسه يقرأ حالته
+
+                    Toggle(alert.name, isOn: $alert.isOn)
+                        .labelsHidden()
+                        .tint(AppColors.teal)
+                        .environment(\.layoutDirection, .leftToRight)
+                        .scaleEffect(CardLayout.toggleScale)
+                        .frame(width: 64 * CardLayout.toggleScale, height: 28 * CardLayout.toggleScale)
+                }
+                .opacity(isEditing ? 0.35 : 1)   // وقت التعديل: التوقل باهت لأنه مو المقصود
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .padding(CardLayout.cardPadding)
         .background(AppColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: CardLayout.cardRadius, style: .continuous))
         .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+        .animation(.easeInOut(duration: 0.25), value: alert.isOn)   // التحول بين المفعّل والمتوقف ناعم
         .onAppear { preparePlayer() }
         // لما يخلص المقطع يرجع لأول لقطة ويطلع زر التشغيل
         .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
@@ -171,6 +201,27 @@ struct AlertCard: View {
             player?.pause()
             isPlaying = false
         }
+        // وضع التعديل: إطار بلون التطبيق + دائرة قلم في الزاوية
+        // عشان يفهم المستخدم إنه يضغط على الكرت ويروح لإعداداته
+        .overlay {
+            if isEditing {
+                RoundedRectangle(cornerRadius: CardLayout.cardRadius, style: .continuous)
+                    .strokeBorder(AppColors.teal, lineWidth: 2)
+                    .transition(.opacity)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if isEditing {
+                Image(systemName: "pencil")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(AppColors.teal, in: Circle())
+                    .offset(x: -8, y: -8)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityHidden(true)
+            }
+        }
         // In edit mode the whole card is one button
         .overlay {
             if isEditing {
@@ -178,6 +229,7 @@ struct AlertCard: View {
                     Color.clear.contentShape(Rectangle())
                 }
                 .accessibilityLabel("تعديل \(alert.name)")
+                .accessibilityHint("يفتح إعدادات التنبيه")
             }
         }
     }

@@ -12,7 +12,7 @@ enum AlertKind: String, CaseIterable, Identifiable {
         switch self {
         case .adhan:     "وقت الأذان"
         case .iqama:     "وقت الإقامة"
-        case .metro:     "تُغلق الأبواب"
+        case .metro:     "أبواب القطار تُغلق"
         case .calling:   "شخص يناديك"
         case .doorbell:  "جرس المنزل"
         case .danger:    "الإنذار المبكر"
