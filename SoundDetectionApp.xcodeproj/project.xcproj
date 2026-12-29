@@ -20,6 +20,8 @@
     },
   ],
   "files": [
+    { "path": "SoundAlert Watch App.entitlements" },
+    { "path": "SoundAlert-Watch-App-Info.plist" },
     {
       "kind": "folder",
       "path": "SoundDetectionApp",
@@ -95,6 +97,8 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "SoundDetectionApp-Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "نـبّهـني",
+        "INFOPLIST_KEY_NSHealthShareUsageDescription": "نستخدم جلسة تمرين لإيصال التنبيهات على الساعة",
+        "INFOPLIST_KEY_NSHealthUpdateUsageDescription": "نستخدم جلسة تمرين لإيصال التنبيهات على الساعة",
         "INFOPLIST_KEY_NSMicrophoneUsageDescription": "التطبيق يستمع للأصوات المحيطة لينبهك عليها في ساعتك. الصوت يُحلَّل على الجهاز ولا يُسجَّل أو يُرسَل.",
         "INFOPLIST_KEY_NSMotionUsageDescription": "نستخدم الحركة لمعرفة إذا كنت في المترو، فيتفعّل تنبيه الأبواب ويتوقف تنبيه الأذان.",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]": "YES",
@@ -138,12 +142,17 @@
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_ENTITLEMENTS": "SoundAlert Watch App.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "DEVELOPMENT_TEAM": "49ZQ2P9D3X",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "SoundAlert-Watch-App-Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "نـبّهـني",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "",
+        "INFOPLIST_KEY_NSHealthShareUsageDescription": "نستخدم جلسة تمرين لإيصال التنبيهات على الساعة",
+        "INFOPLIST_KEY_NSHealthUpdateUsageDescription": "نستخدم جلسة تمرين لإيصال التنبيهات على الساعة",
         "INFOPLIST_KEY_UISupportedInterfaceOrientations": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown",
         "INFOPLIST_KEY_WKCompanionAppBundleIdentifier": "com.reemkhaledpersonalteam.SoundDetectionApp",
         "LD_RUNPATH_SEARCH_PATHS": [

@@ -15,12 +15,29 @@ import WatchConnectivity
 enum AlertSender {
 
     static func requestNotificationPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        let category = UNNotificationCategory(
+            identifier: "SOUND_ALERT",
+            actions: [],
+            intentIdentifiers: [],
+            options: []
+        )
+
+        UNUserNotificationCenter.current()
+            .setNotificationCategories([category])
+
+        UNUserNotificationCenter.current()
+            .requestAuthorization(options: [.alert, .sound]) { granted, error in
+                print("Notification permission:", granted)
+                if let error {
+                    print("Notification error:", error)
+                }
+            }
     }
 
     static func send(key: String, title: String) {
         let message: [String: Any] = ["alert": key, "title": title, "date": Date.now.timeIntervalSince1970]
         let session = WCSession.default
+        print("SEND \(key): activated=\(session.activationState == .activated) installed=\(session.isWatchAppInstalled) reachable=\(session.isReachable)")
         if WCSession.isSupported(), session.activationState == .activated, session.isReachable {
             session.sendMessage(message, replyHandler: nil) { _ in
                 notify(key: key, title: title)
@@ -32,12 +49,25 @@ enum AlertSender {
 
     nonisolated private static func notify(key: String, title: String) {
         let content = UNMutableNotificationContent()
+
         content.title = title
         content.body = "تم التعرف على الصوت"
         content.sound = .default
-        content.userInfo = ["alert": key]
+
+        content.categoryIdentifier = "SOUND_ALERT"
+
+        content.userInfo = [
+            "alert": key
+        ]
+
         content.interruptionLevel = .timeSensitive
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+
+        let request = UNNotificationRequest(
+            identifier: UUID().uuidString,
+            content: content,
+            trigger: nil
+        )
+
         UNUserNotificationCenter.current().add(request)
     }
 }

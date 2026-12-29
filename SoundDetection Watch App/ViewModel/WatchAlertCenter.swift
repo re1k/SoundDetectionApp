@@ -1,3 +1,4 @@
+import HealthKit
 import UserNotifications
 import WatchKit
 
@@ -21,7 +22,7 @@ final class WatchAlertCenter {
     }
 
     func receive(_ key: String) {
-        print("Watch got key: \(key)")
+        print("Watch got key: \(key), app state \(WKApplication.shared().applicationState.rawValue)")
         let fallback: AlertKind? = key.hasPrefix("custom-") ? .calling : nil
         guard let kind = AlertKind(rawValue: key) ?? fallback else { return }
 
@@ -36,8 +37,28 @@ final class WatchAlertCenter {
             let content = UNMutableNotificationContent()
             content.title = AlertSettings.loadAll()[key]?.title ?? kind.title
             content.sound = .default
+            content.categoryIdentifier = "SOUND_ALERT"
+            content.userInfo = ["alert": key]
             UNUserNotificationCenter.current().add(
                 UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        }
+    }
+}
+
+// The iPhone launches the watch app here; the workout session keeps it running
+final class AppDelegate: NSObject, WKApplicationDelegate {
+    private let store = HKHealthStore()
+    private var session: HKWorkoutSession?
+
+    func handle(_ config: HKWorkoutConfiguration) {
+        Task { @MainActor in
+            guard session == nil || session?.state == .ended else { return }
+            do {
+                try await store.requestAuthorization(toShare: [.workoutType()], read: [])
+                session = try HKWorkoutSession(healthStore: store, configuration: config)
+                session?.startActivity(with: .now)
+                print("Workout session started")
+            } catch { print("Session failed:", error) }
         }
     }
 }

@@ -86,6 +86,7 @@ struct HomeView: View {
             .navigationDestination(isPresented: $isAddingSound) {
                 AddSoundView()
             }
+            .task { await WatchLauncher.start() }
             .task {
                 viewModel.seedIfNeeded(context: context, environment: environment)
             }

@@ -3,7 +3,7 @@ import SwiftData
 
 @main
 struct SoundIPhoneApp: App {
-    init() { _ = PhoneSync.shared }   // connect to the watch
+    init() { _ = PhoneSync.shared }   // iPhone app
 
     @State private var showSplash: Bool = true
 
