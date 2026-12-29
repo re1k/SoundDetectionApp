@@ -4,7 +4,7 @@ import SwiftUI
 // All the alerts, with their normal look.
 // The names must match the `key` values on the phone.
 enum AlertKind: String, CaseIterable, Identifiable {
-    case adhan, iqama, metro, calling, doorbell, danger, microwave
+    case adhan, iqama, metro, calling, doorbell, danger, microwave, email
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum AlertKind: String, CaseIterable, Identifiable {
         case .doorbell:  "جرس المنزل"
         case .danger:    "الإنذار المبكر"
         case .microwave: "المايكرويف"
+        case .email:     "إيميل جديد"
         }
     }
 
@@ -30,6 +31,7 @@ enum AlertKind: String, CaseIterable, Identifiable {
         case .doorbell:  AppColors.orange
         case .danger:    AppColors.red
         case .microwave: AppColors.gray
+        case .email:     AppColors.blue
         }
     }
 
@@ -42,6 +44,7 @@ enum AlertKind: String, CaseIterable, Identifiable {
         case .doorbell:  AppColors.orangeIcon
         case .danger:    AppColors.redIcon
         case .microwave: AppColors.grayIcon
+        case .email:     AppColors.blueIcon
         }
     }
 
@@ -53,6 +56,7 @@ enum AlertKind: String, CaseIterable, Identifiable {
         case .doorbell:      .symbol("bell.and.waves.left.and.right.fill")
         case .danger:        .symbol("exclamationmark.triangle.fill")
         case .microwave:     .symbol("microwave.fill")
+        case .email:         .symbol("envelope.fill")
         }
     }
 
@@ -61,7 +65,7 @@ enum AlertKind: String, CaseIterable, Identifiable {
         switch self {
         case .danger:                        5
         case .metro:                         3
-        case .calling, .doorbell, .microwave: 2
+        case .calling, .doorbell, .microwave, .email: 2
         case .adhan, .iqama:                 1
         }
     }

@@ -4,7 +4,10 @@ nonisolated final class AudioCaptureManager: @unchecked Sendable {
 
     static let sampleRate: Double = 16_000
     static let windowSize = 15_600
-    static let hopSize = 7_800
+    /// Step between windows, from config.json (input.hop_samples): 4000 = 0.25 s in v3.
+    let hopSize: Int
+
+    init(hopSize: Int = 7_800) { self.hopSize = hopSize }
 
     /// Called on a background queue with one full window, values clipped to [-1, 1].
     var onWindow: (@Sendable ([Float]) -> Void)?
@@ -66,7 +69,7 @@ nonisolated final class AudioCaptureManager: @unchecked Sendable {
             while buffer.count >= Self.windowSize {
                 let window = buffer[0..<Self.windowSize].map { max(-1, min(1, $0)) }
                 onWindow?(window)
-                buffer.removeFirst(Self.hopSize)
+                buffer.removeFirst(hopSize)
             }
         }
     }

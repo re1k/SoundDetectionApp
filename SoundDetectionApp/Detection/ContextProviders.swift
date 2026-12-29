@@ -53,13 +53,20 @@ nonisolated final class TransitDetector: @unchecked Sendable {
 
     private let manager = CMMotionActivityManager()
     private(set) var inVehicle = false
+    private var lastVehicleAt = Date.distantPast
+    /// How long door alerts stay on after the last "automotive" reading.
+    static let stickySeconds: TimeInterval = 15 * 60
+
+    /// For door alerts: in a vehicle now, or was in the last 15 min (underground the motion
+    /// coprocessor often says stationary / unknown, and you walk when changing lines).
+    var recentlyInVehicle: Bool { inVehicle || Date.now.timeIntervalSince(lastVehicleAt) < Self.stickySeconds }
 
     func start() {
         guard CMMotionActivityManager.isActivityAvailable() else { return }
         manager.startActivityUpdates(to: .main) { [weak self] activity in
             guard let activity else { return }
             // the metro shows up as "automotive"; stay "in vehicle" while stationary at a station
-            if activity.automotive { self?.inVehicle = true }
+            if activity.automotive { self?.inVehicle = true; self?.lastVehicleAt = .now }
             else if activity.walking || activity.running || activity.cycling { self?.inVehicle = false }
         }
     }

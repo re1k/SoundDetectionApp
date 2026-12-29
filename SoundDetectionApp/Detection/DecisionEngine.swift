@@ -22,10 +22,12 @@ nonisolated struct ModelConfig: Decodable {
         let suppress_if: Suppress
     }
     struct Outputs: Decodable { let custom_scores: [String] }
+    struct Input: Decodable { let hop_samples: Int }
 
+    let input: Input
     let outputs: Outputs
-    let custom_rules: [String: Rule]
-    let yamnet_alarm: AlarmRule
+    let custom_rules: [String: Rule]   // v3: alarm and email are trained classes in here
+    let yamnet_alarm: AlarmRule?       // v2 only (YAMNet's own alarm classes); absent since v3
     let cooldown_seconds: Double
 
     static func load() throws -> ModelConfig {
@@ -37,7 +39,8 @@ nonisolated struct ModelConfig: Decodable {
     }
 }
 
-/// Model sound keys: "call", "metro_door", "microwave", "alarm".
+/// Model sound keys (v3): "call", "metro_door", "microwave", "doorbell", "alarm", "email".
+/// `consecutive` counts windows at config.input.hop_samples (0.25 s in v3).
 nonisolated final class DecisionEngine {
 
     private let config: ModelConfig
@@ -62,13 +65,14 @@ nonisolated final class DecisionEngine {
             if hit && streak[sound]! >= rule.consecutive { hits.append((sound, s)) }
         }
 
-        // Alarm comes from YAMNet's own classes; muted while the adhan is likely (YAMNet hears it as a siren).
-        let a = config.yamnet_alarm
-        let alarmScore = a.indices.compactMap { $0 < out.yamnet.count ? out.yamnet[$0] : nil }.max() ?? 0
-        let suppressed = (scores[a.suppress_if.class] ?? 0) > a.suppress_if.above
-        let alarmHit = alarmScore > a.threshold && !suppressed
-        streak["alarm"] = alarmHit ? (streak["alarm"] ?? 0) + 1 : 0
-        if alarmHit && streak["alarm"]! >= a.consecutive { hits.append(("alarm", alarmScore)) }
+        // v2 models only: alarm from YAMNet's own classes, muted while the adhan is likely.
+        if let a = config.yamnet_alarm {
+            let alarmScore = a.indices.compactMap { $0 < out.yamnet.count ? out.yamnet[$0] : nil }.max() ?? 0
+            let suppressed = (scores[a.suppress_if.class] ?? 0) > a.suppress_if.above
+            let alarmHit = alarmScore > a.threshold && !suppressed
+            streak["alarm"] = alarmHit ? (streak["alarm"] ?? 0) + 1 : 0
+            if alarmHit && streak["alarm"]! >= a.consecutive { hits.append(("alarm", alarmScore)) }
+        }
 
         var alerts: [(sound: String, score: Float)] = []
         for (sound, s) in hits where enabled(sound) {
