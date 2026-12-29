@@ -23,7 +23,11 @@ final class PhoneSync: NSObject, WCSessionDelegate {
     }
 
     // Apple requires these three functions
-    nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+        if let data = UserDefaults.standard.data(forKey: "alertSettings") {
+            try? session.updateApplicationContext(["alertSettings": data])
+        }
+    }
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
     nonisolated func sessionDidDeactivate(_ session: WCSession) { session.activate() }
 }

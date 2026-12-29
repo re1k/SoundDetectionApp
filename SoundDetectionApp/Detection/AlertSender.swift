@@ -48,6 +48,10 @@ enum AlertSender {
     }
 
     nonisolated private static func notify(key: String, title: String) {
+        if WCSession.default.activationState == .activated {
+            WCSession.default.transferUserInfo(["alert": key, "date": Date.now.timeIntervalSince1970])
+        }
+        
         let content = UNMutableNotificationContent()
 
         content.title = title

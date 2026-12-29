@@ -52,9 +52,18 @@ struct WatchAlertView: View {
 
 // Photo, asset image, question mark, or icon: used by the alert screen and the list
 struct WatchAlertPicture: View {
-
     let viewModel: WatchAlertViewModel
     let size: CGFloat
+
+    // أيقونات الكلمات (نفس اللي في الآيفون)
+    private let wordSymbols = [
+        "word_mama": "figure.stand.dress",
+        "word_baba": "figure.stand",
+        "word_watchout": "exclamationmark.octagon.fill",
+        "word_come": "hand.wave.fill",
+        "word_help": "figure.fall",
+        "questionmark": "questionmark"
+    ]
 
     var body: some View {
         Group {
@@ -68,8 +77,8 @@ struct WatchAlertPicture: View {
                 Image(viewModel.image)
                     .resizable()
                     .scaledToFit()
-            } else if viewModel.image == "questionmark" || viewModel.image.hasPrefix("word_") {
-                Image(systemName: "questionmark")
+            } else if let symbol = wordSymbols[viewModel.image] {
+                Image(systemName: symbol)
                     .font(.system(size: size * 0.7, weight: .bold))
             } else {
                 AlertIconView(icon: viewModel.icon)
@@ -79,7 +88,6 @@ struct WatchAlertPicture: View {
         .frame(width: size, height: size)
     }
 }
-
 // Swipe to see all the alerts
 #Preview {
     TabView {

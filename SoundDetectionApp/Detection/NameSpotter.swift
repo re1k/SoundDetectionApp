@@ -55,7 +55,7 @@ nonisolated final class NameSpotter: @unchecked Sendable {
     static let shared = NameSpotter()
 
     private let window = 16_000 * 3      // listen to 3 seconds...
-    private let step = 16_000            // ...every 1 second
+    private let step = 8_000             // ...every half second      // ...every 1 second
     private let minLoudness: Float = 0.001  // skip silence; lower it if far voices are missed
     private let cooldown: TimeInterval = 5
 
@@ -148,8 +148,9 @@ nonisolated final class NameSpotter: @unchecked Sendable {
         Task {
             defer { lock.withLock { busy = false } }
             do {
+                let start = Date()
                 let text = try await transcriber.text(from: chunk)
-                print("Voho heard: \(text)")
+                print("Voho seconds:", Date().timeIntervalSince(start), "heard:", text)
                 report(text)
             } catch {
                 print("Voho error: \(error)")

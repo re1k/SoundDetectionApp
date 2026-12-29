@@ -29,6 +29,7 @@ enum Haptics {
 
         for wait in patterns[index] {
             if Task.isCancelled { return }
+            print("tap at", Date.now.timeIntervalSince1970)
             WKInterfaceDevice.current().play(type)
             try? await Task.sleep(for: .milliseconds(wait))
         }
