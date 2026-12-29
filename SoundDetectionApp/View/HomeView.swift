@@ -37,6 +37,16 @@ struct HomeView: View {
                         VStack(spacing: HomeLayout.titleToCards) {
                             sectionHeader("التنبيهات الأساسية")
 
+                            // وقت التعديل: سطر يشرح وش يسوي المستخدم
+                            if viewModel.isEditing {
+                                Label("اضغط على أي تنبيه لتعديل إعداداته", systemImage: "hand.tap")
+                                    .font(.system(size: AppDesign.FontSize.small))
+                                    .foregroundStyle(AppColors.teal)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 4)
+                                    .transition(.opacity)
+                            }
+
                             LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
                                 ForEach(mainAlerts) { alert in
                                     card(for: alert)
@@ -101,7 +111,15 @@ struct HomeView: View {
             viewModel.select(alert)
         }
         .matchedTransitionSource(id: alert.key, in: zoom)
-        .jiggle(viewModel.isEditing, direction: alert.sortOrder.isMultiple(of: 2) ? 1 : -1)
+        // ضغطة طويلة على الكرت: قائمة iOS المعتادة فيها "تعديل"
+        .contextMenu {
+            Button {
+                viewModel.select(alert)
+            } label: {
+                Label("تعديل", systemImage: "pencil")
+            }
+        }
+        // بدون اهتزاز: الاهتزاز في iOS يعني "اسحب ورتب"، واحنا نبيه يضغط ويعدل
     }
 
     // MARK: - عنوان القسم
@@ -123,7 +141,9 @@ struct HomeView: View {
         } label: {
             VStack(spacing: 4) {
                 Image(systemName: "plus")
-                    .font(.system(size: AppDesign.FontSize.title, weight: .semibold))
+                    .font(.system(size: AppDesign.FontSize.medium, weight: .semibold))
+                Text("أضف تنبيه")
+                    .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
             }
             .foregroundStyle(AppColors.teal)
             .frame(maxWidth: .infinity, minHeight: 90)
