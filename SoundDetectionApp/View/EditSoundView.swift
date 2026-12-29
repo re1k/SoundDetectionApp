@@ -25,10 +25,16 @@ struct EditSoundView: View {
     @State private var player: AVPlayer?    // ينجهز أول ما تفتح الصفحة
     @State private var isPlaying = false
 
-    init(alert: SoundAlert) {
+    // MARK: الحذف (لتنبيهات المستخدم بس)
+    /// الصفحة الرئيسية هي اللي تحذف، عشان تطلع شريط "تراجع"
+    private let onDelete: (() -> Void)?
+    @State private var isConfirmingDelete = false
+
+    init(alert: SoundAlert, onDelete: (() -> Void)? = nil) {
         _viewModel = State(initialValue: EditSoundViewModel(alert: alert))
         videoKey = alert.key
         self.alert = alert
+        self.onDelete = onDelete
     }
 
     /// نفس مقاطع الصفحة الرئيسية: adhan.mp4 وغيرها
@@ -75,6 +81,12 @@ struct EditSoundView: View {
                     settingsCard
                     watchPreview
                     saveButton
+
+                    // الحذف: آخر الصفحة ومفصول عن الحفظ، نفس "حذف جهة الاتصال" في iOS
+                    if viewModel.canRename, onDelete != nil {
+                        deleteButton
+                            .padding(.top, AppDesign.Spacing.large)
+                    }
                 }
                 .padding(.horizontal, 26)
                 .padding(.vertical, AppDesign.Spacing.small)
@@ -375,9 +387,9 @@ struct EditSoundView: View {
                     viewModel.selectedIcon = index
                 } label: {
                     AlertIconView(icon: viewModel.icons[index])
-                        .font(.system(size: AppDesign.FontSize.medium))
+                        .font(.system(size: 18))              // حجم الأيقونات في قسم "الأيقونة"
                         .foregroundStyle(viewModel.selectedIcon == index ? .white : .black)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 44, height: 44)         // دائرة أكبر شوي، ومساحة ضغط مريحة
                         .background(
                             viewModel.selectedIcon == index ? AppColors.teal : .clear,
                             in: Circle()
@@ -447,6 +459,36 @@ struct EditSoundView: View {
         .buttonStyle(.glassProminent)
         .tint(AppColors.teal)
         .disabled(!viewModel.canSave)   // ما ينحفظ تنبيه بدون اسم
+    }
+}
+
+// MARK: - زر الحذف (أسلوب iOS: سطر أحمر آخر الصفحة، ويطلب تأكيد)
+
+extension EditSoundView {
+    var deleteButton: some View {
+        Button(role: .destructive) {
+            isConfirmingDelete = true
+        } label: {
+            Label("حذف التنبيه", systemImage: "trash")
+                .font(.system(size: AppDesign.FontSize.regular))
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(AppColors.cardBackground,
+                            in: RoundedRectangle(cornerRadius: AppDesign.Radius.small))
+                .contentShape(RoundedRectangle(cornerRadius: AppDesign.Radius.small))
+        }
+        .buttonStyle(.plain)
+        .confirmationDialog("حذف \(viewModel.title)؟",
+                            isPresented: $isConfirmingDelete,
+                            titleVisibility: .visible) {
+            Button("حذف التنبيه", role: .destructive) {
+                dismiss()        // نرجع للرئيسية
+                onDelete?()      // وهي تحذف وتطلع شريط "تراجع"
+            }
+            Button("إلغاء", role: .cancel) { }
+        } message: {
+            Text("ما راح يوصلك هذا التنبيه بعد الحين.")
+        }
     }
 }
 

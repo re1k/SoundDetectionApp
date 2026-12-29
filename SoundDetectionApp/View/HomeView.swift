@@ -9,6 +9,11 @@ struct HomeView: View {
 
     @State private var viewModel = HomeViewModel()
     @State private var isAddingSound = false
+
+    // MARK: الحذف مع "تراجع"
+    /// التنبيه اللي انحذف وننتظر شوي قبل ما نمسحه نهائيًا
+    @State private var pendingDelete: SoundAlert?
+    @State private var deleteTask: Task<Void, Never>?
     @Namespace private var zoom
 
     private let columns = [
@@ -19,12 +24,42 @@ struct HomeView: View {
     // MARK: القسمين
     /// التنبيهات اللي لها مقطع لغة إشارة
     private var mainAlerts: [SoundAlert] {
-        alerts.filter { SignVideo.exists(for: $0.key) }
+        visibleAlerts.filter { SignVideo.exists(for: $0.key) }
     }
 
     /// التنبيهات اللي أضافها المستخدم (بدون مقطع)
     private var myAlerts: [SoundAlert] {
-        alerts.filter { !SignVideo.exists(for: $0.key) }
+        visibleAlerts.filter { !SignVideo.exists(for: $0.key) }
+    }
+
+    /// كل التنبيهات ما عدا اللي ننتظر حذفه
+    private var visibleAlerts: [SoundAlert] {
+        alerts.filter { $0 !== pendingDelete }
+    }
+
+    /// حذف تنبيه المستخدم (من زر الحذف في صفحة التعديل):
+    /// يختفي على طول، وينمسح نهائيًا بعد ثواني إذا ما ضغط "تراجع"
+    private func delete(_ alert: SoundAlert) {
+        finishDelete()                       // إذا فيه حذف قبله، نكمله أول
+        withAnimation { pendingDelete = alert }
+        deleteTask = Task {
+            try? await Task.sleep(for: .seconds(HomeLayout.undoSeconds))
+            guard !Task.isCancelled else { return }
+            finishDelete()
+        }
+    }
+
+    private func undoDelete() {
+        deleteTask?.cancel()
+        withAnimation { pendingDelete = nil }
+    }
+
+    private func finishDelete() {
+        deleteTask?.cancel()
+        guard let alert = pendingDelete else { return }
+        context.delete(alert)
+        try? context.save()
+        withAnimation { pendingDelete = nil }
     }
 
     var body: some View {
@@ -59,6 +94,7 @@ struct HomeView: View {
                     VStack(spacing: HomeLayout.titleToCards) {
                         sectionHeader("تنبيهاتي")
 
+
                         LazyVGrid(columns: columns, spacing: CardLayout.gridSpacing) {
                             ForEach(myAlerts) { alert in
                                 card(for: alert)
@@ -90,17 +126,26 @@ struct HomeView: View {
             #endif
             // The tapped card grows into its edit screen
             .navigationDestination(item: $viewModel.selectedAlert) { alert in
-                EditSoundView(alert: alert)
+                EditSoundView(alert: alert,
+                              onDelete: SignVideo.exists(for: alert.key) ? nil : { delete(alert) })
                     .navigationTransition(.zoom(sourceID: alert.key, in: zoom))
             }
             .navigationDestination(isPresented: $isAddingSound) {
                 AddSoundView()
             }
-            .task { await WatchLauncher.start() }
             .task {
                 viewModel.seedIfNeeded(context: context, environment: environment)
+                renameMetroIfNeeded()
             }
-            .soundDetection(alerts)   // listen + send alerts to the watch (Detection/)
+            // شريط "تراجع" تحت بعد الحذف
+            .overlay(alignment: .bottom) {
+                if let pendingDelete {
+                    undoBar(for: pendingDelete)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .onDisappear { finishDelete() }
+            .soundDetection(visibleAlerts)   // listen + send alerts to the watch (Detection/)
         }
     }
 
@@ -111,15 +156,49 @@ struct HomeView: View {
             viewModel.select(alert)
         }
         .matchedTransitionSource(id: alert.key, in: zoom)
-        // ضغطة طويلة على الكرت: قائمة iOS المعتادة فيها "تعديل"
-        .contextMenu {
-            Button {
-                viewModel.select(alert)
-            } label: {
-                Label("تعديل", systemImage: "pencil")
-            }
-        }
+
         // بدون اهتزاز: الاهتزاز في iOS يعني "اسحب ورتب"، واحنا نبيه يضغط ويعدل
+    }
+
+    // MARK: - اسم المترو الجديد
+    // الأجهزة اللي فتحت التطبيق قبل محفوظ فيها الاسم القديم، فنحدثه مرة وحدة
+
+    private func renameMetroIfNeeded() {
+        let descriptor = FetchDescriptor<SoundAlert>(predicate: #Predicate { $0.key == "metro" })
+        guard let metro = try? context.fetch(descriptor).first,
+              metro.name == "تُغلق الأبواب" else { return }
+        metro.name = "أبواب القطار تُغلق"
+        try? context.save()
+    }
+
+    // MARK: - شريط "تراجع"
+
+    private func undoBar(for alert: SoundAlert) -> some View {
+        HStack(spacing: AppDesign.Spacing.medium) {
+            Image(systemName: "trash")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+            Text("تم حذف \(alert.name)")
+                .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                .foregroundStyle(.black)
+                .lineLimit(1)
+
+            Spacer()
+
+            Button("تراجع") {
+                undoDelete()
+            }
+            .font(.system(size: AppDesign.FontSize.small, weight: .bold))
+            .foregroundStyle(AppColors.teal)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .padding(.horizontal, AppDesign.Spacing.medium)
+        .frame(minHeight: 52)
+        .glassEffect(.regular, in: Capsule())
+        .padding(.horizontal, AppDesign.Spacing.medium)
+        .padding(.bottom, AppDesign.Spacing.small)
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: - عنوان القسم
@@ -167,6 +246,7 @@ enum HomeLayout {
     static let topPadding: CGFloat     = 8    // المسافة فوق أول عنوان
     static let titleToCards: CGFloat   = 12   // بين العنوان والكروت اللي تحته
     static let sectionSpacing: CGFloat = 32   // بين القسم الأول والثاني
+    static let undoSeconds: Double     = 5    // كم ثانية يبقى شريط "تراجع"
 }
 
 #Preview {

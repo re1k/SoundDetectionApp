@@ -1,12 +1,22 @@
 import SwiftUI
 
+// MARK: - وقت شاشة البداية
+// غيري الأرقام هنا عشان تتحكمين بطول البداية (بالثواني).
+
+enum SplashTiming {
+    static let startDelay: Double  = 0.2   // قبل ما يبدأ رسم الشعار
+    static let drawSeconds: Double = 1.4   // رسم الشعار كامل: الأذن والاستفهام والصوت
+    static let maxSeconds: Double  = 3.0   // أقصى مدة للبداية كلها، حتى لو النموذج ما خلص تحميل
+    static let endDelay: Double    = 0.3   // بعد ما يجهز، وقبل ما تطلع الرئيسية
+}
+
 struct SplashView: View {
 
     /// يشتغل لما يخلص الأنيميشن والنموذج، عشان ننتقل للصفحة الرئيسية
     var onFinish: () -> Void = { }
 
     /// وقت رسم كل جزء: الأذن، الاستفهام، الصوت
-    var partTime: Double = 1.6
+    var partTime: Double = SplashTiming.drawSeconds / 3
 
     @State private var progress: CGFloat = 0
     @State private var ready = false
@@ -36,7 +46,8 @@ struct SplashView: View {
     }
 
     private func run() async {
-        await wait(0.3)   // الشاشة تطلع أول، بعدين يبدأ التحميل
+        let start = Date()
+        await wait(SplashTiming.startDelay)   // الشاشة تطلع أول، بعدين يبدأ التحميل
         NameSpotter.shared.loadModel()
 
         // أول ثلاثة أجزاء، نفس الوقت لكل واحد
@@ -53,10 +64,11 @@ struct SplashView: View {
             await vibrate()
             await wait(0.3)
         } while ModelStatus.shared.isLoading
+              && Date().timeIntervalSince(start) < SplashTiming.maxSeconds   // ما نتعدى أقصى مدة
 
         // جاهز
         withAnimation(.easeOut(duration: 0.3)) { ready = true }
-        await wait(0.8)
+        await wait(SplashTiming.endDelay)
         onFinish()
     }
 

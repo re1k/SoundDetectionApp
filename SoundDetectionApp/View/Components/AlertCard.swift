@@ -124,6 +124,10 @@ struct AlertCard: View {
     }
 
     var body: some View {
+        cardContent
+    }
+
+    private var cardContent: some View {
         VStack(spacing: CardLayout.innerSpacing) {
 
             // ١. اسم التنبيه فوق
@@ -232,6 +236,7 @@ struct AlertCard: View {
                 .accessibilityHint("يفتح إعدادات التنبيه")
             }
         }
+
     }
 
     // MARK: مستطيل المقطع
