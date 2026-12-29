@@ -19,7 +19,16 @@ final class HomeViewModel {
     // First launch: create the alerts, keeping anything saved before SwiftData
     func seedIfNeeded(context: ModelContext, environment: EnvironmentValues) {
         do {
-            guard try context.fetchCount(FetchDescriptor<SoundAlert>()) == 0 else { return }
+            let existing = try context.fetch(FetchDescriptor<SoundAlert>())
+            if !existing.isEmpty {
+                // Later app versions add default alerts (e.g. email): add only the missing ones
+                let have = Set(existing.map(\.key))
+                let missing = SoundAlert.defaults().filter { !have.contains($0.key) }
+                guard !missing.isEmpty else { return }
+                missing.forEach { context.insert($0) }
+                try context.save()
+                return
+            }
 
             let old = AlertSettings.loadAll()
             for alert in SoundAlert.defaults() {

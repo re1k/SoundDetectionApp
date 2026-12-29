@@ -9,7 +9,7 @@
 import CoreML
 
 nonisolated struct ModelOutput {
-    let custom: [Float]   // order = config.json outputs.custom_scores (background, call, metro_door, microwave)
+    let custom: [Float]   // order = config.json outputs.custom_scores (v3: alarm, background, call, doorbell, email, metro_door, microwave)
     let yamnet: [Float]   // 521 AudioSet classes
 }
 

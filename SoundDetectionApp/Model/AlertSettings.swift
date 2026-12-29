@@ -35,6 +35,7 @@ enum AlertIcon: Hashable {
         .trainDoor,                                     // 4 metro
         .symbol("bell.and.waves.left.and.right.fill"),  // 5 doorbell
         .symbol("car.fill"),                            // 6 car
-        .symbol("mecca")                                // 7 adhan and iqama
+        .symbol("mecca"),                               // 7 adhan and iqama
+        .symbol("envelope.fill")                        // 8 email
     ]
 }

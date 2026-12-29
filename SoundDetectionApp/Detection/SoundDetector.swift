@@ -3,7 +3,7 @@
 //  SoundDetectionApp (Target: iPhone only)
 //
 //  Mic windows -> model -> decision rules -> onAlert(alertKey).
-//  alertKey is a SoundAlert.key: adhan, iqama, metro, doorbell, danger, microwave.
+//  alertKey is a SoundAlert.key: adhan, iqama, metro, doorbell, danger, microwave, email.
 //
 
 import Foundation
@@ -16,6 +16,7 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         "doorbell": "doorbell",
         "microwave": "microwave",
         "alarm": "danger",
+        "email": "email",
     ]
 
     /// Called on the main queue when a sound should be announced.
@@ -27,20 +28,22 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     /// Test mode only: when the last "adhan" alert fired, so a call 10-30 min later counts as iqama.
     private var testAdhanAt: Date?
 
-    private let capture = AudioCaptureManager()
+    private let capture: AudioCaptureManager
     private let runner: SoundModelRunner
     private let engine: DecisionEngine
     private let prayer = PrayerTimes()
     private let transit = TransitDetector()
     private var lastDoorbellAt = Date.distantPast
     private let inference = DispatchQueue(label: "sound.inference")
-    private static let maxPending = 4   // ~2 s of audio waiting at most
+    private static let maxPending = 8   // ~2 s of audio waiting at most (0.25 s hop)
     private let pendingLock = NSLock()
     private var pending = 0
 
     init() throws {
         runner = try SoundModelRunner()
-        engine = DecisionEngine(config: try ModelConfig.load())
+        let config = try ModelConfig.load()
+        engine = DecisionEngine(config: config)
+        capture = AudioCaptureManager(hopSize: config.input.hop_samples)
     }
 
     func start() throws {
@@ -92,7 +95,9 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         let testMode = isTestMode()
         let phase = testMode ? testPhase() : prayer.phase()
         let inVehicle = testMode ? false : transit.inVehicle
-        let onMetro = testMode || transit.inVehicle
+        // door alerts stay on for a while after "automotive" was last seen: underground the phone
+        // often reports "stationary" / "unknown" between stations, and you walk when you change lines
+        let onMetro = testMode || transit.recentlyInVehicle
 
         let alerts = engine.step(out, enabled: { [self] sound in
             switch sound {

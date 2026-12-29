@@ -1,8 +1,9 @@
 {
+ "version": 3,
  "input": {
   "sample_rate": 16000,
   "window_samples": 15600,
-  "hop_samples": 7800,
+  "hop_samples": 4000,
   "dtype": "float32",
   "range": [
    -1,
@@ -12,9 +13,11 @@
  },
  "outputs": {
   "custom_scores": [
+   "alarm",
    "background",
    "call",
    "doorbell",
+   "email",
    "metro_door",
    "microwave"
   ],
@@ -22,49 +25,42 @@
  },
  "custom_rules": {
   "call": {
-   "threshold": 0.7,
-   "consecutive": 2,
+   "threshold": 0.8,
+   "frames": 1,
    "cooldown_seconds": 600,
-   "note": "only near prayer times (Umm al-Qura); off inside the metro: ride noise scores up to 0.97"
-  },
-  "metro_door": {
-   "threshold": 0.9,
-   "consecutive": 1,
-   "note": "experimental; only near stations (geofence)"
+   "note": "only near prayer times (Umm al-Qura); off inside the metro",
+   "consecutive": 1
   },
   "microwave": {
-   "threshold": 0.6,
-   "consecutive": 2,
-   "note": "experimental"
+   "threshold": 0.7,
+   "frames": 1,
+   "note": "confused with other beeps (keypads, alarm)",
+   "consecutive": 1
+  },
+  "alarm": {
+   "threshold": 0.85,
+   "frames": 2,
+   "note": "Saudi emergency alert (phone beeps) + civil defense siren",
+   "consecutive": 3
+  },
+  "email": {
+   "threshold": 0.85,
+   "frames": 2,
+   "note": "Outlook only (no Gmail data yet); experimental",
+   "consecutive": 3
   },
   "doorbell": {
-   "threshold": 0.95,
-   "consecutive": 1,
-   "note": "experimental, weak (CV P0.55 R0.48); a ring is ~1 s so one window"
-  }
- },
- "yamnet_alarm": {
-  "classes": [
-   "Alarm",
-   "Siren",
-   "Civil defense siren",
-   "Smoke detector, smoke alarm",
-   "Fire alarm"
-  ],
-  "indices": [
-   382,
-   390,
-   391,
-   393,
-   394
-  ],
-  "threshold": 0.5,
-  "consecutive": 2,
-  "suppress_if": {
-   "class": "call",
-   "above": 0.5
+   "threshold": 0.8,
+   "frames": 1,
+   "note": "experimental, weak (clean P0.48 R0.39)",
+   "consecutive": 1
   },
-  "note": "YAMNet hears the adhan as a siren: mute alarm while call is likely"
+  "metro_door": {
+   "threshold": 0.8,
+   "frames": 1,
+   "note": "experimental, weak (clean P0.39 R0.15); only near stations",
+   "consecutive": 1
+  }
  },
  "cooldown_seconds": 60,
  "select_tf_ops": false
