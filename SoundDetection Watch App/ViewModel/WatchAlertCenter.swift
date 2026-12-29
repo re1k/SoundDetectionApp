@@ -11,14 +11,24 @@ final class WatchAlertCenter {
         let id = UUID()
         let kind: AlertKind
         let key: String
-        let date = Date.now
+        var date = Date.now
     }
 
     var current: Received?
     var history: [Received] = []
+    private var vibration: Task<Void, Never>?
 
     init() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+    
+    
+    // يضيف للقائمة بس، بدون اهتزاز
+    func addToHistory(_ key: String, date: Date) {
+        guard AlertKind(rawValue: key) != nil || AlertSettings.loadAll()[key] != nil else { return }
+        history.append(Received(kind: AlertKind(rawValue: key) ?? .calling, key: key, date: date))
+        history.sort { $0.date > $1.date }
+        history = Array(history.prefix(20))
     }
 
     func receive(_ key: String) {
@@ -31,9 +41,11 @@ final class WatchAlertCenter {
         history.insert(alert, at: 0)
         if history.count > 20 { history.removeLast() }
 
-        // When the app is open, the alert screen plays the chosen pattern.
-        // When it isn't, a watch notification does the buzz.
-        if WKApplication.shared().applicationState != .active {
+        let active = WKApplication.shared().applicationState == .active
+        let running = AppDelegate.session?.state == .running
+
+        // التطبيق مو شغال أبداً: إشعار باهتزاز عادي
+        if !active && !running {
             let content = UNMutableNotificationContent()
             content.title = AlertSettings.loadAll()[key]?.title ?? kind.title
             content.sound = .default
@@ -42,23 +54,33 @@ final class WatchAlertCenter {
             UNUserNotificationCenter.current().add(
                 UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
         }
+
+        // التطبيق شغال: نمطك المحفوظ
+        if active || running {
+            vibration?.cancel()
+            let model = WatchAlertViewModel(alert: kind, key: key,
+                data: UserDefaults.standard.data(forKey: "alertSettings") ?? Data())
+            vibration = Task { await model.vibrate() }
+        }
     }
 }
 
 // The iPhone launches the watch app here; the workout session keeps it running
 final class AppDelegate: NSObject, WKApplicationDelegate {
+    static var session: HKWorkoutSession?
     private let store = HKHealthStore()
-    private var session: HKWorkoutSession?
 
     func handle(_ config: HKWorkoutConfiguration) {
         Task { @MainActor in
-            guard session == nil || session?.state == .ended else { return }
+            guard Self.session == nil || Self.session?.state == .ended else { return }
             do {
                 try await store.requestAuthorization(toShare: [.workoutType()], read: [])
-                session = try HKWorkoutSession(healthStore: store, configuration: config)
-                session?.startActivity(with: .now)
+                Self.session = try HKWorkoutSession(healthStore: store, configuration: config)
+                Self.session?.startActivity(with: .now)
                 print("Workout session started")
             } catch { print("Session failed:", error) }
         }
     }
 }
+
+

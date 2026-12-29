@@ -70,7 +70,10 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     }
 
     private func handle(_ window: [Float]) {
+        let start = Date()
         guard let out = try? runner.predict(window) else { return }
+        print("predict ms:", Date().timeIntervalSince(start) * 1000)
+        
         let y = out.yamnet
         if y.count == 521 {
             // Speech or shouting opens the door for Voho
