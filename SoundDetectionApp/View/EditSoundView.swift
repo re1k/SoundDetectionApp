@@ -48,7 +48,8 @@ struct EditSoundView: View {
         let newPlayer = AVPlayer(url: videoURL)
         newPlayer.isMuted = true
         player = newPlayer
-        playVideo()
+        // ما يشتغل لحاله إذا المستخدم موقف التشغيل التلقائي
+        if UIAccessibility.isVideoAutoplayEnabled { playVideo() }
     }
 
     private func playVideo() {
@@ -75,6 +76,11 @@ struct EditSoundView: View {
                     // تنبيه المستخدم: خانة لتعديل الاسم
                     if viewModel.canRename {
                         nameCard
+                    if !viewModel.canSave {
+                        Label("اكتب اسم التنبيه", systemImage: "exclamationmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
                     } else {
                         signLanguagePreview
                     }
@@ -103,7 +109,7 @@ struct EditSoundView: View {
     private var header: some View {
         ZStack {
                 Text("تعديل تنبيه")
-                .font(.system(size: AppDesign.FontSize.medium, weight: .bold))
+                .appFont(AppDesign.FontSize.medium, weight: .bold)
                 .foregroundStyle(.black)
             
             HStack {
@@ -131,10 +137,11 @@ struct EditSoundView: View {
                             .foregroundStyle(AppColors.teal)
                         
                         Text("شرح")
-                            .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                            .appFont(AppDesign.FontSize.small, weight: .semibold)
                             .foregroundStyle(.black)
                     }
-                    .frame(width: 88, height: 40)
+                    .padding(.horizontal, 16)
+                    .frame(minWidth: 88, minHeight: 44)
                     .contentShape(Capsule())
                     .glassEffect(.regular.interactive(), in: Capsule())
                 }
@@ -163,7 +170,7 @@ struct EditSoundView: View {
                         .glassEffect(.regular.interactive(), in: Circle())
 
                     Text("شاهد مرة أخرى")
-                        .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                        .appFont(AppDesign.FontSize.small, weight: .semibold)
                         .foregroundStyle(AppColors.primaryText)
                 }
                 .transition(.opacity)
@@ -296,7 +303,7 @@ struct EditSoundView: View {
                 .frame(width: 26)
             
             Text(title)
-                .font(.system(size: AppDesign.FontSize.small))
+                .appFont(AppDesign.FontSize.small)
                 .foregroundStyle(AppColors.primaryText)
             
             Spacer()
@@ -315,12 +322,13 @@ struct EditSoundView: View {
                 Text("قوي")
             }
             .font(.caption)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             
             // In right-to-left layout the slider fills from the right.
             Slider(value: $viewModel.strength, in: 0...1)
                 .tint(AppColors.teal)
                 .accessibilityLabel("قوة الاهتزاز")
+                .accessibilityValue(strengthWord(viewModel.strength))
         }
     }
     
@@ -341,6 +349,7 @@ struct EditSoundView: View {
                                 viewModel.selectedPattern == index ? AppColors.teal : .clear,
                                 in: Circle()
                             )
+                            .selectionOutline(viewModel.selectedPattern == index, in: Circle())
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("النمط \(index + 1)")
@@ -371,7 +380,7 @@ struct EditSoundView: View {
                         }
                         .frame(width: 36, height: 36)
                 }
-                .accessibilityLabel("اللون \(index + 1)")
+                .accessibilityLabel(alertColorName(index))
                 .accessibilityAddTraits(viewModel.selectedColor == index ? .isSelected : [])
             }
         }
@@ -393,6 +402,7 @@ struct EditSoundView: View {
                             viewModel.selectedIcon == index ? AppColors.teal : .clear,
                             in: Circle()
                         )
+                        .selectionOutline(viewModel.selectedIcon == index, in: Circle())
                 }
                 .accessibilityLabel("الأيقونة \(index + 1)")
                 .accessibilityAddTraits(viewModel.selectedIcon == index ? .isSelected : [])
@@ -415,10 +425,11 @@ struct EditSoundView: View {
             }
             
             Text(viewModel.title)
-                .font(.system(size: AppDesign.FontSize.small, weight: .bold))
+                .appFont(AppDesign.FontSize.small, weight: .bold)
         }
         .foregroundStyle(viewModel.theme.iconColor)
         .frame(width: 110, height: 128)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)   // معاينة بحجم الساعة
         .background(
             viewModel.watchColor,
             in: RoundedRectangle(cornerRadius: AppDesign.Radius.medium)
@@ -444,6 +455,7 @@ struct EditSoundView: View {
         Button {
             if let newPhoto { alert.photo = newPhoto }   // قبل الحفظ
             if viewModel.save(context: context, environment: environment) {
+                announce("تم الحفظ")
                 dismiss()
             }
         } label: {
@@ -453,7 +465,7 @@ struct EditSoundView: View {
             }
             .font(.system(size: AppDesign.FontSize.regular, weight: .semibold))
             .foregroundStyle(.white)
-            .frame(width: 180, height: 30)
+            .frame(minWidth: 180, minHeight: 30)
         }
         .buttonStyle(.glassProminent)
         .tint(AppColors.teal)
@@ -469,7 +481,7 @@ extension EditSoundView {
             isConfirmingDelete = true
         } label: {
             Label("حذف التنبيه", systemImage: "trash")
-                .font(.system(size: AppDesign.FontSize.regular))
+                .appFont(AppDesign.FontSize.regular)
                 .foregroundStyle(.red)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(AppColors.cardBackground,

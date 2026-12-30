@@ -15,11 +15,14 @@ struct HomeView: View {
     @State private var pendingDelete: SoundAlert?
     @State private var deleteTask: Task<Void, Never>?
     @Namespace private var zoom
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
-    private let columns = [
-        GridItem(.flexible(), spacing: CardLayout.gridSpacing),
-        GridItem(.flexible(), spacing: CardLayout.gridSpacing),
-    ]
+    /// عمود واحد إذا الخط كبير جدًا
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: CardLayout.gridSpacing),
+              count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
 
     // MARK: القسمين
     /// التنبيهات اللي لها مقطع لغة إشارة
@@ -42,8 +45,11 @@ struct HomeView: View {
     private func delete(_ alert: SoundAlert) {
         finishDelete()                       // إذا فيه حذف قبله، نكمله أول
         withAnimation { pendingDelete = alert }
+        announce("تم حذف \(alert.name). زر تراجع أسفل الشاشة")
+        // مستخدم VoiceOver يحتاج وقت أطول عشان يوصل لزر تراجع
+        let seconds = voiceOver ? HomeLayout.undoSeconds * 4 : HomeLayout.undoSeconds
         deleteTask = Task {
-            try? await Task.sleep(for: .seconds(HomeLayout.undoSeconds))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             finishDelete()
         }
@@ -75,7 +81,7 @@ struct HomeView: View {
                             // وقت التعديل: سطر يشرح وش يسوي المستخدم
                             if viewModel.isEditing {
                                 Label("اضغط على أي تنبيه لتعديل إعداداته", systemImage: "hand.tap")
-                                    .font(.system(size: AppDesign.FontSize.small))
+                                    .appFont(AppDesign.FontSize.small)
                                     .foregroundStyle(AppColors.teal)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, 4)
@@ -204,16 +210,16 @@ struct HomeView: View {
                 .accessibilityHidden(true)
 
             Text("تم حذف \(alert.name)")
-                .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                .appFont(AppDesign.FontSize.small, weight: .semibold)
                 .foregroundStyle(.black)
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
 
             Spacer()
 
             Button("تراجع") {
                 undoDelete()
             }
-            .font(.system(size: AppDesign.FontSize.small, weight: .bold))
+            .appFont(AppDesign.FontSize.small, weight: .bold)
             .foregroundStyle(AppColors.teal)
             .frame(minWidth: 44, minHeight: 44)
         }
@@ -229,7 +235,7 @@ struct HomeView: View {
 
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: AppDesign.FontSize.title, weight: .bold))
+            .appFont(AppDesign.FontSize.title, weight: .bold)
             .foregroundStyle(.black)
             .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity, alignment: .leading)   // يمين الشاشة بالعربي
@@ -246,7 +252,7 @@ struct HomeView: View {
                 Image(systemName: "plus")
                     .font(.system(size: AppDesign.FontSize.medium, weight: .semibold))
                 Text("أضف تنبيه")
-                    .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                    .appFont(AppDesign.FontSize.small, weight: .semibold)
             }
             .foregroundStyle(AppColors.teal)
             .frame(maxWidth: .infinity, minHeight: 90)

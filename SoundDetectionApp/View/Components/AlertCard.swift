@@ -83,6 +83,7 @@ struct AlertCard: View {
     @Bindable var alert: SoundAlert   // the toggle is saved by SwiftData
     let isEditing: Bool
     let onSelect: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     // MARK: فيديو لغة الإشارة
 
@@ -136,9 +137,9 @@ struct AlertCard: View {
 
             // ١. اسم التنبيه فوق
             Text(alert.name)
-                .font(.system(size: CardLayout.titleSize, weight: .bold))
+                .appFont(CardLayout.titleSize, weight: .bold)
                 .foregroundStyle(.black)
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)
@@ -177,7 +178,7 @@ struct AlertCard: View {
                 // التوقل وفوقه كلمة توضح حالته
                 VStack(spacing: 2) {
                     Text(alert.isOn ? "مفعّل" : "متوقف")
-                        .font(.system(size: CardLayout.stateSize, weight: .semibold))
+                        .appFont(CardLayout.stateSize, weight: .semibold)
                         .foregroundStyle(alert.isOn ? AppColors.teal : .secondary)
                         .accessibilityHidden(true)   // التوقل نفسه يقرأ حالته
 
