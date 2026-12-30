@@ -170,10 +170,16 @@ struct AddSoundView: View {
             .font(.caption)
             .foregroundStyle(.secondary)
 
-            Slider(value: $viewModel.strength)
+            // وقت السحب: نبضة كل ما تتغير القوة درجة. لما يترك: يحس بالنمط كامل
+            Slider(value: $viewModel.strength) { editing in
+                if !editing { PatternHaptics.play(viewModel.selectedPattern, strength: viewModel.strength) }
+            }
                 .tint(teal)
                 .accessibilityLabel("قوة الاهتزاز")
                 .accessibilityValue(strengthWord(viewModel.strength))
+                .onChange(of: Int(viewModel.strength * 10)) {
+                    PatternHaptics.tick(strength: viewModel.strength)
+                }
         }
     }
 

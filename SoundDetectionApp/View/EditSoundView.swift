@@ -325,10 +325,16 @@ struct EditSoundView: View {
             .foregroundStyle(.secondary)
             
             // In right-to-left layout the slider fills from the right.
-            Slider(value: $viewModel.strength, in: 0...1)
+            // وقت السحب: نبضة كل ما تتغير القوة درجة. لما يترك: يحس بالنمط كامل
+            Slider(value: $viewModel.strength, in: 0...1) { editing in
+                if !editing { PatternHaptics.play(viewModel.selectedPattern, strength: viewModel.strength) }
+            }
                 .tint(AppColors.teal)
                 .accessibilityLabel("قوة الاهتزاز")
                 .accessibilityValue(strengthWord(viewModel.strength))
+                .onChange(of: Int(viewModel.strength * 10)) {
+                    PatternHaptics.tick(strength: viewModel.strength)
+                }
         }
     }
     
