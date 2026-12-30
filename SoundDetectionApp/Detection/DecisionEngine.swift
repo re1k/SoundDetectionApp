@@ -13,6 +13,7 @@ nonisolated struct ModelConfig: Decodable {
         let threshold: Float
         let consecutive: Int
         let cooldown_seconds: Double?
+        let iqama_after_minutes: [Double]?   // call only (v4)
     }
     struct AlarmRule: Decodable {
         struct Suppress: Decodable { let `class`: String; let above: Float }
@@ -26,7 +27,7 @@ nonisolated struct ModelConfig: Decodable {
 
     let input: Input
     let outputs: Outputs
-    let custom_rules: [String: Rule]   // v3: alarm and email are trained classes in here
+    let custom_rules: [String: Rule]   // v4: call, microwave, alarm, doorbell, metro_door (email = fingerprint)
     let yamnet_alarm: AlarmRule?       // v2 only (YAMNet's own alarm classes); absent since v3
     let cooldown_seconds: Double
 
@@ -39,8 +40,8 @@ nonisolated struct ModelConfig: Decodable {
     }
 }
 
-/// Model sound keys (v3): "call", "metro_door", "microwave", "doorbell", "alarm", "email".
-/// `consecutive` counts windows at config.input.hop_samples (0.25 s in v3).
+/// Model sound keys (v4): "call", "metro_door", "microwave", "doorbell", "alarm".
+/// `consecutive` counts windows at config.input.hop_samples (0.25 s).
 nonisolated final class DecisionEngine {
 
     private let config: ModelConfig
