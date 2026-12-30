@@ -98,7 +98,7 @@ private struct Glow: View {
     var body: some View {
         Circle()
             .fill(RadialGradient(
-                colors: [.white, .white.opacity(0.1), AppColors.teal.opacity(0.2),
+                colors: [AppColors.cardBackground, AppColors.cardBackground.opacity(0.1), AppColors.teal.opacity(0.2),
                          AppColors.blue.opacity(0.01), .clear],
                 center: .center, startRadius: 0, endRadius: 300))
             .frame(width: 500, height: 800)
@@ -147,7 +147,7 @@ private struct SplashBackground: View {
         ZStack {
             // ١. التدرج الأساسي من فوق لتحت
             LinearGradient(
-                colors: [.white, AppColors.background, AppColors.surface],
+                colors: [AppColors.cardBackground, AppColors.background, AppColors.surface],
                 startPoint: .top,
                 endPoint: .bottom
             )

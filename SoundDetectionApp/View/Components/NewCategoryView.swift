@@ -130,7 +130,7 @@ struct NewCategoryView: View {
                 }
                 Text(viewModel.photoData == nil ? "إضافة صورة" : "تغيير الصورة")
                     .font(.subheadline.bold())
-                    .foregroundStyle(.black)
+                    .foregroundStyle(AppColors.title)
             }
             .frame(maxWidth: .infinity)
             .frame(minHeight: 180)

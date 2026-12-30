@@ -11,10 +11,11 @@ enum AppColors {
 
     // MARK: - الألوان الرئيسية (60 / 30 / 10)
 
-    static let teal = Color(hex: "00696F")              // 10% الأزرار والتوقل والخيار المحدد
-    static let surface = Color(hex: "D5F2F3")           // 30% مساحة الفيديو والمعاينة والأقسام
-    static let background = Color(hex: "F6FBFB")        // 60% خلفية الصفحات
-    static let cardBackground = Color.white
+    // كل لون فيه نسختين: (لايت، دارك). الدارك للجوال بس، الساعة تاخذ اللايت دايم
+    static let teal = Color(light: "00696F", dark: "1F8A90")             // 10% الأزرار والتوقل والخيار المحدد
+    static let surface = Color(light: "D5F2F3", dark: "1A3133")          // 30% مساحة الفيديو والمعاينة والأقسام
+    static let background = Color(light: "F6FBFB", dark: "0F1717")       // 60% خلفية الصفحات
+    static let cardBackground = Color(light: "FFFFFF", dark: "1C2627")
 
     // MARK: - ألوان ثانوية (خلفية الكرت + لون الأيقونة والنص فوقها)
 
@@ -44,12 +45,13 @@ enum AppColors {
 
     // MARK: - ألوان النص
 
-    static let primaryText = Color(hex: "444444")
+    static let primaryText = Color(light: "444444", dark: "D9DEDE")
+    static let title = Color(light: "000000", dark: "FFFFFF")   // العناوين (بدل .black)
     static let watchText = blueIcon
 
     // MARK: - ألوان أخرى
 
-    static let lightTeal = Color(hex: "D6E9E9")         // التوقل وهو متوقف
+    static let lightTeal = Color(light: "D6E9E9", dark: "2E4445")  // التوقل وهو متوقف
 
     // MARK: - أسماء قديمة
     // تبقى عشان ما ينكسر كود زميلاتكم. تشير لنفس ألوان الباليت الجديدة.
@@ -85,5 +87,19 @@ extension Color {
             blue: Double(value & 0xFF) / 255,
             opacity: 1
         )
+    }
+
+    /// لون يتغير مع لايت / دارك مود في الجوال.
+    /// الساعة ما تتغير: تاخذ نسخة اللايت دايم عشان يبقى شكلها نفسه.
+    init(light: String, dark: String) {
+        #if os(iOS)
+        let lightColor = UIColor(Color(hex: light))
+        let darkColor = UIColor(Color(hex: dark))
+        self.init(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark ? darkColor : lightColor
+        })
+        #else
+        self.init(hex: light)
+        #endif
     }
 }

@@ -105,7 +105,7 @@ struct EditSoundView: View {
         ZStack {
                 Text("تعديل تنبيه")
                 .appFont(AppDesign.FontSize.medium, weight: .bold)
-                .foregroundStyle(.black)
+                .foregroundStyle(AppColors.title)
             
             HStack {
                 Button {
@@ -281,7 +281,7 @@ struct EditSoundView: View {
         HStack(spacing: AppDesign.Spacing.small) {
             Image(systemName: icon)
                 .font(.system(size: AppDesign.FontSize.regular))
-                .foregroundStyle(.black)
+                .foregroundStyle(AppColors.title)
                 .frame(width: 26)
             
             Text(title)
@@ -331,7 +331,7 @@ struct EditSoundView: View {
                         PatternHaptics.play(index, strength: viewModel.strength)
                     } label: {
                         WaveformIcon(heights: viewModel.patterns[index])
-                            .foregroundStyle(viewModel.selectedPattern == index ? .white : .black)
+                            .foregroundStyle(viewModel.selectedPattern == index ? .white : AppColors.title)
                             .frame(width: 36, height: 36)
                             .background(
                                 viewModel.selectedPattern == index ? AppColors.teal : .clear,
@@ -384,7 +384,7 @@ struct EditSoundView: View {
                 } label: {
                     AlertIconView(icon: viewModel.icons[index])
                         .font(.system(size: 18))              // حجم الأيقونات في قسم "الأيقونة"
-                        .foregroundStyle(viewModel.selectedIcon == index ? .white : .black)
+                        .foregroundStyle(viewModel.selectedIcon == index ? .white : AppColors.title)
                         .frame(width: 44, height: 44)         // دائرة أكبر شوي، ومساحة ضغط مريحة
                         .background(
                             viewModel.selectedIcon == index ? AppColors.teal : .clear,

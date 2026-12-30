@@ -138,7 +138,7 @@ struct AlertCard: View {
             // ١. اسم التنبيه فوق
             Text(alert.name)
                 .appFont(CardLayout.titleSize, weight: .bold)
-                .foregroundStyle(.black)
+                .foregroundStyle(AppColors.title)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, alignment: .leading)
