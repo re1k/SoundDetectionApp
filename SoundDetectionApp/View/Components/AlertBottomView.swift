@@ -13,6 +13,7 @@ struct AlertBottomView: View {
             watchPreview
             SaveButton {
                 if viewModel.save(context: context, environment: environment) {
+                    announce("تم الحفظ")
                     dismiss()
                 }
             }
@@ -54,6 +55,7 @@ struct AlertBottomView: View {
             .background(RoundedRectangle(cornerRadius: 24).fill(viewModel.color.background))
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(.black, lineWidth: 5))
         }
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)   // معاينة بحجم الساعة
         .accessibilityElement(children: .combine)
     }
 }
@@ -61,6 +63,9 @@ struct AlertBottomView: View {
 // البطاقات الجاهزة، تطلع أعلى الصفحة
 struct AlertCategoriesView: View {
     @Bindable var viewModel: AddSoundViewModel
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var noColor
 
     var body: some View {
         categoriesGrid
@@ -83,7 +88,8 @@ struct AlertCategoriesView: View {
             .environment(\.layoutDirection, .leftToRight)   // stays on the right
             .accessibilityAddTraits(.isHeader)
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()),
+                                     count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
                 ForEach(viewModel.allCategories, id: \.name) { category in
                     Button {
                         viewModel.selectCategory(category)
@@ -91,6 +97,7 @@ struct AlertCategoriesView: View {
                         categoryCard(category)
                     }
                     .accessibilityLabel(category.name)
+                    .accessibilityAddTraits(viewModel.selectedCategory == category.name ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 20)
@@ -105,17 +112,25 @@ struct AlertCategoriesView: View {
 
             Text(category.name)
                 .font(.subheadline.bold())
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(0.7)
         }
         .foregroundStyle(category.foreground)
         .frame(maxWidth: .infinity)
-        .frame(height: 136)
+        .frame(minHeight: 136)
         .background(RoundedRectangle(cornerRadius: 12).fill(category.background))
         .overlay {
             if viewModel.selectedCategory == category.name {
                 RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(category.foreground, lineWidth: 3)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if noColor, viewModel.selectedCategory == category.name {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(category.foreground)
+                    .padding(8)
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -167,7 +182,7 @@ struct SaveButton: View {
             }
             .font(.system(size: AppDesign.FontSize.regular, weight: .semibold))
             .foregroundStyle(.white)
-            .frame(width: 180, height: 30)
+            .frame(minWidth: 180, minHeight: 30)
         }
         .buttonStyle(.glassProminent)
         .tint(AppColors.teal)

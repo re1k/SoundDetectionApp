@@ -56,7 +56,7 @@ struct NewCategoryView: View {
             nameField
 
             if viewModel.isDuplicate {
-                Text("هذا الاسم موجود")
+                Label("هذا الاسم موجود", systemImage: "exclamationmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)
             }
@@ -72,6 +72,9 @@ struct NewCategoryView: View {
         .photosPicker(isPresented: $viewModel.showPicker,
                       selection: $viewModel.pickedItem,
                       matching: .images)
+        .onChange(of: viewModel.isDuplicate) { _, duplicate in
+            if duplicate { announce("هذا الاسم موجود") }
+        }
         .task(id: viewModel.pickedItem) {
             await viewModel.loadPhoto()
         }
@@ -130,7 +133,7 @@ struct NewCategoryView: View {
                     .foregroundStyle(.black)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 180)
+            .frame(minHeight: 180)
             .background(RoundedRectangle(cornerRadius: 14).fill(AppColors.cardBackground))
             .shadow(color: .black.opacity(0.06), radius: 8)
         }
@@ -140,9 +143,10 @@ struct NewCategoryView: View {
         HStack(spacing: 12) {
             Text("الاسم").font(.subheadline.bold())
             TextField("مثال: الجد", text: $viewModel.name)
+                .accessibilityLabel("اسم التصنيف")
         }
         .padding(.horizontal, 16)
-        .frame(height: 46)
+        .frame(minHeight: 46)
         .background(RoundedRectangle(cornerRadius: 14).fill(AppColors.cardBackground))
         .shadow(color: .black.opacity(0.06), radius: 8)
     }

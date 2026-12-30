@@ -32,6 +32,7 @@
         {
           "target": "SoundAlert Watch App",
           "inclusions": [
+            "DesignSystem/Accessibility.swift",
             "DesignSystem/Assets.xcassets",
             "DesignSystem/Colors.swift",
             "DesignSystem/Fonts.swift",

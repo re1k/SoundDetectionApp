@@ -39,7 +39,7 @@ struct AddSoundView: View {
     private var header: some View {
         ZStack {
             Text("إضافة تنبيه")
-                .font(.system(size: AppDesign.FontSize.medium, weight: .bold))
+                .appFont(AppDesign.FontSize.medium, weight: .bold)
                 .foregroundStyle(.black)
 
             HStack {
@@ -67,10 +67,11 @@ struct AddSoundView: View {
                             .foregroundStyle(AppColors.teal)
 
                         Text("شرح")
-                            .font(.system(size: AppDesign.FontSize.small, weight: .semibold))
+                            .appFont(AppDesign.FontSize.small, weight: .semibold)
                             .foregroundStyle(.black)
                     }
-                    .frame(width: 88, height: 40)
+                    .padding(.horizontal, 16)
+                    .frame(minWidth: 88, minHeight: 44)
                     .contentShape(Capsule())
                     .glassEffect(.regular.interactive(), in: Capsule())
                 }
@@ -107,7 +108,7 @@ struct AddSoundView: View {
             .background(AppColors.background)
             .clipShape(Circle())
         }
-        .accessibilityLabel("إضافة صورة")
+        .accessibilityLabel(viewModel.photo == nil ? "إضافة صورة" : "تغيير الصورة")
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
             Task {
@@ -167,11 +168,12 @@ struct AddSoundView: View {
                 Text("قوي")
             }
             .font(.caption)
-            .foregroundStyle(.gray)
+            .foregroundStyle(.secondary)
 
             Slider(value: $viewModel.strength)
                 .tint(teal)
                 .accessibilityLabel("قوة الاهتزاز")
+                .accessibilityValue(strengthWord(viewModel.strength))
         }
     }
 
@@ -191,6 +193,7 @@ struct AddSoundView: View {
                             .foregroundStyle(isSelected ? .white : .black)
                             .frame(width: 36, height: 36)
                             .background(Circle().fill(isSelected ? teal : .clear))
+                            .selectionOutline(isSelected, in: Circle())
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("النمط \(index + 1)")
@@ -229,8 +232,11 @@ struct AddSoundView: View {
                             .foregroundStyle(teal)
                     }
                 }
+                .frame(width: 44, height: 44)      // مساحة ضغط مريحة
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(AlertOptions.colors[index].name)
+        .accessibilityAddTraits(viewModel.selectedColor == index ? .isSelected : [])
     }
 
     // MARK: - صفحتين تنسحب + النقاط
@@ -263,6 +269,7 @@ struct AddSoundView: View {
                         }
                 }
             }
+            .accessibilityHidden(true)
         }
     }
 }

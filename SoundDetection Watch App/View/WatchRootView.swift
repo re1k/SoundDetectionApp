@@ -18,8 +18,9 @@ struct WatchRootView: View {
                     Image(systemName: "waveform")
                         .font(.system(size: 40))
                         .foregroundStyle(AppColors.teal)
+                        .accessibilityHidden(true)
                     Text("بانتظار التنبيهات")
-                        .font(.system(size: AppDesign.FontSize.small))
+                        .appFont(AppDesign.FontSize.small)
                 }
             } else {
                 List(center.history) { alert in
@@ -41,6 +42,11 @@ struct WatchRootView: View {
                         }
                     }
                     .onTapGesture { center.current = alert }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(viewModel.title)
+                    .accessibilityValue(Text(alert.date, style: .time))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { center.current = alert }
                 }
             }
         }

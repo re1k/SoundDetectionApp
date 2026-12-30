@@ -8,6 +8,7 @@ struct WatchAlertView: View {
 
     // Updates the screen when the phone sends new choices
     @AppStorage("alertSettings") private var data = Data()
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var viewModel: WatchAlertViewModel {
         let current = WatchAlertCenter.shared.current
@@ -18,10 +19,10 @@ struct WatchAlertView: View {
 
     // Picture size follows the watch size
     private var pictureSize: CGFloat {
-        let ratio: CGFloat = viewModel.photo == nil ? 0.55 : 0.68
+        var ratio: CGFloat = viewModel.photo == nil ? 0.55 : 0.68
+        if typeSize.isAccessibilitySize { ratio *= 0.7 }
         return WKInterfaceDevice.current().screenBounds.width * ratio
     }
-
     var body: some View {
         ZStack {
             AppColors.background
@@ -44,6 +45,10 @@ struct WatchAlertView: View {
             .padding()
         }
         .ignoresSafeArea()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(viewModel.title)
+        .accessibilityHint("اضغط للرجوع إلى القائمة")
+        .accessibilityAddTraits(.isButton)
         .task(id: WatchAlertCenter.shared.current?.id) {
             await viewModel.vibrate()
         }
