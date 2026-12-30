@@ -1,5 +1,14 @@
 import SwiftUI
 
+// MARK: - ألوان الشعار
+// لايت: نفس ألوان الشعار الأصلية. دارك: نسخة أفتح عشان تبان على الخلفية الغامقة
+
+enum LogoColors {
+    static let ear = Color(light: "00696F", dark: "3FB5BB")     // الأذن
+    static let dark = Color(light: "092728", dark: "E8F6F6")    // علامة الاستفهام والاهتزاز الكبير
+    static let light = Color(light: "7FC4C6", dark: "8FD3D5")   // موجات الصوت والاهتزاز الصغير
+}
+
 // MARK: - الشعار
 
 struct LogoView: View {
@@ -7,9 +16,9 @@ struct LogoView: View {
     var animated = false
 
     // ألوان الشعار
-    var earColor: Color = AppColors.teal
-    var darkColor: Color = Color(hex: "092728")
-    var lightColor: Color = Color(hex: "7FC4C6")
+    var earColor: Color = LogoColors.ear
+    var darkColor: Color = LogoColors.dark
+    var lightColor: Color = LogoColors.light
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -23,9 +32,9 @@ struct LogoView: View {
     @State private var buzz = 0               // يشغّل رجفة الجوال
 
     init(animated: Bool = false,
-         earColor: Color = AppColors.teal,
-         darkColor: Color = Color(hex: "092728"),
-         lightColor: Color = Color(hex: "7FC4C6")) {
+         earColor: Color = LogoColors.ear,
+         darkColor: Color = LogoColors.dark,
+         lightColor: Color = LogoColors.light) {
         self.animated = animated
         self.earColor = earColor
         self.darkColor = darkColor
@@ -195,12 +204,12 @@ struct LogoProgressView: View, Animatable {
             let s = LogoPart.scale(for: geo.size)
 
             ZStack {
-                line(.ear, AppColors.teal, 0.0, 0.2, s)
-                line(.question, Color(hex: "092728"), 0.2, 0.4, s)
-                line(.sound, Color(hex: "7FC4C6"), 0.4, 0.6, s)
+                line(.ear, LogoColors.ear, 0.0, 0.2, s)
+                line(.question, LogoColors.dark, 0.2, 0.4, s)
+                line(.sound, LogoColors.light, 0.4, 0.6, s)
                 Group {
-                    line(.vibration, Color(hex: "092728"), 0.6, 0.8, s)
-                    line(.smallVibration, Color(hex: "7FC4C6"), 0.8, 1.0, s)
+                    line(.vibration, LogoColors.dark, 0.6, 0.8, s)
+                    line(.smallVibration, LogoColors.light, 0.8, 1.0, s)
                 }
                 .offset(x: shake * s)
             }
@@ -230,6 +239,14 @@ struct LogoProgressView: View, Animatable {
     LogoView()
         .frame(width: 260)
         .padding()
+}
+
+#Preview("دارك") {
+    LogoView()
+        .frame(width: 260)
+        .padding()
+        .background(AppColors.background)
+        .preferredColorScheme(.dark)
 }
 
 #Preview("متحرك") {

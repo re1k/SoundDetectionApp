@@ -40,7 +40,7 @@ struct AddSoundView: View {
         ZStack {
             Text("إضافة تنبيه")
                 .appFont(AppDesign.FontSize.medium, weight: .bold)
-                .foregroundStyle(.black)
+                .foregroundStyle(AppColors.title)
 
             HStack {
                 Button {
@@ -178,7 +178,7 @@ struct AddSoundView: View {
                         PatternHaptics.play(index, strength: viewModel.strength)
                     } label: {
                         WaveformIcon(heights: EditOptions.patterns[index])
-                            .foregroundStyle(isSelected ? .white : .black)
+                            .foregroundStyle(isSelected ? .white : AppColors.title)
                             .frame(width: 36, height: 36)
                             .background(Circle().fill(isSelected ? teal : .clear))
                             .selectionOutline(isSelected, in: Circle())

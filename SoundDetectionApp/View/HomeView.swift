@@ -211,7 +211,7 @@ struct HomeView: View {
 
             Text("تم حذف \(alert.name)")
                 .appFont(AppDesign.FontSize.small, weight: .semibold)
-                .foregroundStyle(.black)
+                .foregroundStyle(AppColors.title)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
 
             Spacer()
@@ -236,7 +236,7 @@ struct HomeView: View {
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
             .appFont(AppDesign.FontSize.title, weight: .bold)
-            .foregroundStyle(.black)
+            .foregroundStyle(AppColors.title)
             .accessibilityAddTraits(.isHeader)
             .frame(maxWidth: .infinity, alignment: .leading)   // يمين الشاشة بالعربي
             .padding(.horizontal, 4)
