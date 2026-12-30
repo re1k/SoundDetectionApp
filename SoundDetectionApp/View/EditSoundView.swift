@@ -85,7 +85,6 @@ struct EditSoundView: View {
                     // الحذف: آخر الصفحة ومفصول عن الحفظ، نفس "حذف جهة الاتصال" في iOS
                     if viewModel.canRename, onDelete != nil {
                         deleteButton
-                            .padding(.top, AppDesign.Spacing.large)
                     }
                 }
                 .padding(.horizontal, 26)

@@ -136,6 +136,7 @@ struct HomeView: View {
             .task {
                 viewModel.seedIfNeeded(context: context, environment: environment)
                 renameMetroIfNeeded()
+                addEmailIfNeeded()
             }
             // شريط "تراجع" تحت بعد الحذف
             .overlay(alignment: .bottom) {
@@ -168,6 +169,29 @@ struct HomeView: View {
         guard let metro = try? context.fetch(descriptor).first,
               metro.name == "تُغلق الأبواب" else { return }
         metro.name = "أبواب القطار تُغلق"
+        try? context.save()
+    }
+
+    // MARK: - تنبيه "إيميل جديد"
+    // ينضاف مرة وحدة إذا ما كان موجود. ويصير من التنبيهات الأساسية
+    // أول ما ينحط مقطعه email.mp4 في مجلد المقاطع.
+
+    private func addEmailIfNeeded() {
+        let descriptor = FetchDescriptor<SoundAlert>(predicate: #Predicate { $0.key == "email" })
+        guard ((try? context.fetchCount(descriptor)) ?? 0) == 0 else { return }
+
+        // أيقونة الرسالة من قائمة الأيقونات إذا موجودة
+        let envelopeIndex = AlertIcon.all.firstIndex { icon in
+            if case .symbol(let name) = icon { return name.hasPrefix("envelope") }
+            return false
+        }
+
+        let email = SoundAlert(key: "email", name: "إيميل جديد", theme: .blue,
+                               sortOrder: 6, iconIndex: envelopeIndex ?? 0)
+        // إذا ما لقينا أيقونة الرسالة في القائمة، نرسمها من هنا
+        if envelopeIndex == nil { email.imageName = "email" }
+
+        context.insert(email)
         try? context.save()
     }
 
