@@ -1,5 +1,6 @@
 {
- "version": 3,
+ "version": 4,
+ "fingerprints": "fingerprints.json (email)",
  "input": {
   "sample_rate": 16000,
   "window_samples": 15600,
@@ -25,41 +26,36 @@
  },
  "custom_rules": {
   "call": {
-   "threshold": 0.8,
-   "frames": 1,
+   "threshold": 0.95,
+   "frames": 3,
    "cooldown_seconds": 600,
-   "note": "only near prayer times (Umm al-Qura); off inside the metro",
-   "consecutive": 1
+   "iqama_after_minutes": [
+    10,
+    30
+   ],
+   "consecutive": 5
   },
   "microwave": {
-   "threshold": 0.7,
-   "frames": 1,
-   "note": "confused with other beeps (keypads, alarm)",
-   "consecutive": 1
-  },
-  "alarm": {
-   "threshold": 0.85,
+   "threshold": 0.95,
    "frames": 2,
-   "note": "Saudi emergency alert (phone beeps) + civil defense siren",
    "consecutive": 3
   },
-  "email": {
-   "threshold": 0.85,
+  "alarm": {
+   "threshold": 0.95,
    "frames": 2,
-   "note": "Outlook only (no Gmail data yet); experimental",
    "consecutive": 3
   },
   "doorbell": {
-   "threshold": 0.8,
+   "threshold": 0.9,
    "frames": 1,
-   "note": "experimental, weak (clean P0.48 R0.39)",
+   "note": "weak",
    "consecutive": 1
   },
   "metro_door": {
-   "threshold": 0.8,
-   "frames": 1,
-   "note": "experimental, weak (clean P0.39 R0.15); only near stations",
-   "consecutive": 1
+   "threshold": 0.85,
+   "frames": 2,
+   "note": "weak",
+   "consecutive": 3
   }
  },
  "cooldown_seconds": 60,

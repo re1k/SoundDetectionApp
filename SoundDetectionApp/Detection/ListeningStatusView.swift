@@ -32,12 +32,6 @@ struct ListeningStatusView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            if controller.isTestMode {
-                Text("وضع الاختبار: الأذان في أي وقت، والمترو بدون ركوب · اضغط مطولاً للإيقاف")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.orange)
-                    .multilineTextAlignment(.center)
-            }
             bar
             if !controller.lastHeard.isEmpty {
                        Text(controller.lastHeard)
@@ -46,13 +40,7 @@ struct ListeningStatusView: View {
                            .multilineTextAlignment(.center)
                    }
         }
-        // Hidden switch for testing / demos
-        .onLongPressGesture(minimumDuration: 1.5) { controller.isTestMode.toggle() }
-        .sensoryFeedback(.selection, trigger: controller.isTestMode)
         .sensoryFeedback(.success, trigger: controller.lastAlert?.date)
-        .accessibilityAction(named: controller.isTestMode ? "إيقاف وضع الاختبار" : "تشغيل وضع الاختبار") {
-            controller.isTestMode.toggle()
-        }
     }
 
     private var bar: some View {

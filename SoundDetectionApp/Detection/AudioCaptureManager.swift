@@ -11,6 +11,8 @@ nonisolated final class AudioCaptureManager: @unchecked Sendable {
 
     /// Called on a background queue with one full window, values clipped to [-1, 1].
     var onWindow: (@Sendable ([Float]) -> Void)?
+    /// Called on a background queue with every new chunk of 16 kHz samples (clipped), for the fingerprints.
+    var onSamples: (@Sendable ([Float]) -> Void)?
 
     private let engine = AVAudioEngine()
     private var converter: AVAudioConverter?
@@ -65,6 +67,7 @@ nonisolated final class AudioCaptureManager: @unchecked Sendable {
             guard let self else { return }
             // Name spotting gets the same audio, but off the mic thread so it never slows the capture
             NameSpotter.shared.feed(samples)
+            onSamples?(samples.map { max(-1, min(1, $0)) })
             buffer.append(contentsOf: samples)
             while buffer.count >= Self.windowSize {
                 let window = buffer[0..<Self.windowSize].map { max(-1, min(1, $0)) }

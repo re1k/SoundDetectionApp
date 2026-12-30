@@ -23,16 +23,15 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     var onAlert: (@Sendable (String) -> Void)?
     /// Is this SoundAlert.key switched on? Called on the inference queue.
     var isEnabled: @Sendable (String) -> Bool = { _ in true }
-    /// Test mode: adhan/iqama at any time and metro doors without riding (for demos / testing).
-    var isTestMode: @Sendable () -> Bool = { false }
-    /// Test mode only: when the last "adhan" alert fired, so a call 10-30 min later counts as iqama.
-    private var testAdhanAt: Date?
+    /// When the current adhan started: a call 10-30 min later is the iqama (no prayer-time API, v4).
+    private var lastAdhanHeardAt: Date?
+    private let iqamaWindow: ClosedRange<Double>
 
     private let capture: AudioCaptureManager
     private let runner: SoundModelRunner
     private let engine: DecisionEngine
-    private let prayer = PrayerTimes()
-    private let transit = TransitDetector()
+    private let fingerprints: FingerprintMatcher?
+    private let alarmIndex: Int?
     private var lastDoorbellAt = Date.distantPast
     private let inference = DispatchQueue(label: "sound.inference")
     private static let maxPending = 8   // ~2 s of audio waiting at most (0.25 s hop)
@@ -44,11 +43,20 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         let config = try ModelConfig.load()
         engine = DecisionEngine(config: config)
         capture = AudioCaptureManager(hopSize: config.input.hop_samples)
+        let minutes = config.custom_rules["call"]?.iqama_after_minutes ?? [10, 30]
+        iqamaWindow = minutes[0]...minutes[1]
+        fingerprints = try? FingerprintMatcher()   // email; detection still runs without it
+        alarmIndex = config.outputs.custom_scores.firstIndex(of: "alarm")
     }
 
     func start() throws {
-        Task { await prayer.refreshIfNeeded() }
-        transit.start()
+        fingerprints?.onMatch = { [weak self] sound, score in
+            guard let self, self.isEnabled(sound) else { return }
+            print("fingerprint \(sound) \(score)")
+            DispatchQueue.main.async { self.onAlert?(sound) }
+        }
+        let fp = fingerprints
+        capture.onSamples = { samples in fp?.feed(samples) }
         capture.onWindow = { [weak self] window in
             guard let self else { return }
             // If the model falls behind, drop windows instead of building a growing delay
@@ -69,7 +77,6 @@ nonisolated final class SoundDetector: @unchecked Sendable {
 
     func stop() {
         capture.stop()
-        transit.stop()
     }
 
     private func handle(_ window: [Float]) {
@@ -83,8 +90,10 @@ nonisolated final class SoundDetector: @unchecked Sendable {
             if [0, 1, 2, 6, 9].contains(where: { y[$0] > 0.2 }) {
                 NameSpotter.shared.speechDetected()
             }
-            // YAMNet's own doorbell classes, as a backup
-            if max(y[349], y[350]) > 0.3, isEnabled("doorbell"),
+            // YAMNet's own doorbell classes, as a backup. Not while the model hears an alarm: the Saudi
+            // alert beeps reach bell > 0.3 in 14% of noisy alarm clips (7% with this check), never microwave.
+            let alarmNow = alarmIndex.map { $0 < out.custom.count ? out.custom[$0] : 0 } ?? 0
+            if max(y[349], y[350]) > 0.3, alarmNow < 0.5, isEnabled("doorbell"),
                Date().timeIntervalSince(lastDoorbellAt) > 60 {
                 lastDoorbellAt = .now
                 DispatchQueue.main.async { self.onAlert?("doorbell") }
@@ -92,21 +101,18 @@ nonisolated final class SoundDetector: @unchecked Sendable {
             // For tuning
             print("custom \(out.custom) | alarm \([382, 390, 391, 393, 394].map { y[$0] }.max()!) | bell \(max(y[349], y[350]))")
         }
-        let testMode = isTestMode()
-        let phase = testMode ? testPhase() : prayer.phase()
-        let inVehicle = testMode ? false : transit.inVehicle
-        // door alerts stay on for a while after "automotive" was last seen: underground the phone
-        // often reports "stationary" / "unknown" between stations, and you walk when you change lines
-        let onMetro = testMode || transit.recentlyInVehicle
+        // v4: no prayer-time or motion conditions (user decision 2026-12-30), strict thresholds instead.
+        // Adhan vs iqama: a call 10-30 min after the adhan started is the iqama.
+        let phase = callPhase()
 
         let alerts = engine.step(out, enabled: { [self] sound in
             switch sound {
             case "call":
-                // adhan / iqama only near prayer time and never on the metro (train noise sounds like the adhan)
-                guard let phase, !inVehicle else { return false }
-                return isEnabled(phase == .adhan ? "adhan" : "iqama")
-            case "metro_door":
-                return onMetro && isEnabled("metro")
+                // start of an adhan (none in the last 30 min): the iqama is 10-30 min after this
+                if phase == "adhan", Date.now.timeIntervalSince(lastAdhanHeardAt ?? .distantPast) > iqamaWindow.upperBound * 60 {
+                    lastAdhanHeardAt = .now      // even if the adhan card is off
+                }
+                return isEnabled(phase)
             default:
                 guard let key = Self.keyForModelSound[sound] else { return false }
                 return isEnabled(key)
@@ -114,22 +120,18 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         })
 
         for alert in alerts {
-            let key = alert.sound == "call" ? (phase == .iqama ? "iqama" : "adhan")
-                                            : (Self.keyForModelSound[alert.sound] ?? alert.sound)
-            
+            let key = alert.sound == "call" ? phase : (Self.keyForModelSound[alert.sound] ?? alert.sound)
             if key == "doorbell" {
                 if Date().timeIntervalSince(lastDoorbellAt) < 60 { continue }
                 lastDoorbellAt = .now
             }
-            if testMode && key == "adhan" { testAdhanAt = .now }
             DispatchQueue.main.async { self.onAlert?(key) }
         }
     }
 
-    /// Test mode stand-in for prayer times: a call is the adhan, unless it comes 10-30 min after the last one.
-    private func testPhase(now: Date = .now) -> PrayerTimes.Phase {
-        guard let last = testAdhanAt else { return .adhan }
-        let minutes = now.timeIntervalSince(last) / 60
-        return (10...30).contains(minutes) ? .iqama : .adhan
+    /// "iqama" if an adhan started 10-30 min ago, otherwise "adhan".
+    private func callPhase(now: Date = .now) -> String {
+        guard let last = lastAdhanHeardAt else { return "adhan" }
+        return iqamaWindow.contains(now.timeIntervalSince(last) / 60) ? "iqama" : "adhan"
     }
 }
