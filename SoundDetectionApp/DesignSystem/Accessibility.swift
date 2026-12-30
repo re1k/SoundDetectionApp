@@ -2,18 +2,19 @@ import SwiftUI
 
 // MARK: - أدوات سهولة الوصول المشتركة
 
-/// خط بمقاس التصميم، ويكبر مع إعداد "النص الأكبر"
-private struct AppFont: ViewModifier {
-    @ScaledMetric private var size: CGFloat
-    private let weight: Font.Weight
-
-    init(size: CGFloat, weight: Font.Weight) {
-        _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
-        self.weight = weight
-    }
-
-    func body(content: Content) -> some View {
-        content.font(.system(size: size, weight: weight))
+/// يحول مقاس التصميم إلى أقرب نمط خط من Apple، عشان يدعم Dynamic Type بالكامل
+private func textStyle(for size: CGFloat) -> Font.TextStyle {
+    switch size {
+    case 31...:     .largeTitle   // 34
+    case 25..<31:   .title        // 28
+    case 21..<25:   .title2       // 22
+    case 18..<21:   .title3       // 20
+    case 16.5..<18: .body         // 17
+    case 15.5..<16.5: .callout    // 16
+    case 14..<15.5: .subheadline  // 15
+    case 12.5..<14: .footnote     // 13
+    case 11.5..<12.5: .caption    // 12
+    default:        .caption2     // 11
     }
 }
 
@@ -35,7 +36,7 @@ private struct SelectionOutline<S: Shape>: ViewModifier {
 
 extension View {
     func appFont(_ size: CGFloat, weight: Font.Weight = .regular) -> some View {
-        modifier(AppFont(size: size, weight: weight))
+        font(.system(textStyle(for: size), weight: weight))
     }
 
     func selectionOutline<S: Shape>(_ isSelected: Bool, in shape: S) -> some View {

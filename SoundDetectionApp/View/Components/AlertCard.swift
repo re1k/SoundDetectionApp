@@ -30,7 +30,7 @@ enum CardLayout {
 
     // شكل التنبيه المتوقف
     static let offSaturation: Double = 0     // 0 = رمادي كامل، 1 = ألوان طبيعية
-    static let offOpacity: Double    = 0.5   // كل ما صغر الرقم صار أبهت
+    static let offOpacity: Double    = 0.7   // كل ما صغر الرقم صار أبهت
 
     // قيم قديمة، خليناها عشان ما يخرب أي ملف ثاني يستخدمها
     static let tileHeight: CGFloat   = 110

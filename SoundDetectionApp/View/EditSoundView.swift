@@ -87,11 +87,6 @@ struct EditSoundView: View {
                     settingsCard
                     watchPreview
                     saveButton
-
-                    // الحذف: آخر الصفحة ومفصول عن الحفظ، نفس "حذف جهة الاتصال" في iOS
-                    if viewModel.canRename, onDelete != nil {
-                        deleteButton
-                    }
                 }
                 .padding(.horizontal, 26)
                 .padding(.vertical, AppDesign.Spacing.small)
@@ -127,29 +122,16 @@ struct EditSoundView: View {
                 .accessibilityLabel("رجوع")
                 
                 Spacer()
-                
-                Button {
-                    // TODO: play the explanation video
-                } label: {
-                    HStack(spacing: AppDesign.Spacing.medium) {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: AppDesign.FontSize.regular))
-                            .foregroundStyle(AppColors.teal)
-                        
-                        Text("شرح")
-                            .appFont(AppDesign.FontSize.small, weight: .semibold)
-                            .foregroundStyle(.black)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(minWidth: 88, minHeight: 44)
-                    .contentShape(Capsule())
-                    .glassEffect(.regular.interactive(), in: Capsule())
+
+                // الحذف لتنبيهات المستخدم بس
+                if viewModel.canRename, onDelete != nil {
+                    deleteButton
                 }
             }
         }
     }
-    
-    
+
+
     // MARK: - Sign Language Video
     // يشتغل أول ما تفتح الصفحة، ولما يخلص يوقف ويصير شفاف وفوقه زر التشغيل
 
@@ -322,7 +304,7 @@ struct EditSoundView: View {
                 Text("قوي")
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(AppColors.primaryText)
             
             // In right-to-left layout the slider fills from the right.
             Slider(value: $viewModel.strength, in: 0...1)
@@ -463,7 +445,7 @@ struct EditSoundView: View {
                 Image(systemName: "checkmark")
                 Text("حفظ")
             }
-            .font(.system(size: AppDesign.FontSize.regular, weight: .semibold))
+            .appFont(AppDesign.FontSize.regular, weight: .semibold)
             .foregroundStyle(.white)
             .frame(minWidth: 180, minHeight: 30)
         }
@@ -473,22 +455,22 @@ struct EditSoundView: View {
     }
 }
 
-// MARK: - زر الحذف (أسلوب iOS: سطر أحمر آخر الصفحة، ويطلب تأكيد)
+// MARK: - زر الحذف (أعلى الصفحة، ويطلب تأكيد)
 
 extension EditSoundView {
     var deleteButton: some View {
         Button(role: .destructive) {
             isConfirmingDelete = true
         } label: {
-            Label("حذف التنبيه", systemImage: "trash")
-                .appFont(AppDesign.FontSize.regular)
+            Image(systemName: "trash")
+                .font(.system(size: AppDesign.FontSize.medium, weight: .medium))
                 .foregroundStyle(.red)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .background(AppColors.cardBackground,
-                            in: RoundedRectangle(cornerRadius: AppDesign.Radius.small))
-                .contentShape(RoundedRectangle(cornerRadius: AppDesign.Radius.small))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+                .glassEffect(.clear.interactive(), in: Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("حذف التنبيه")
         .confirmationDialog("حذف \(viewModel.title)؟",
                             isPresented: $isConfirmingDelete,
                             titleVisibility: .visible) {

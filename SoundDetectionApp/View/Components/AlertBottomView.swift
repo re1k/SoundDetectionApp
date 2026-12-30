@@ -180,7 +180,7 @@ struct SaveButton: View {
                 Image(systemName: "checkmark")
                 Text("حفظ")
             }
-            .font(.system(size: AppDesign.FontSize.regular, weight: .semibold))
+            .appFont(AppDesign.FontSize.regular, weight: .semibold)
             .foregroundStyle(.white)
             .frame(minWidth: 180, minHeight: 30)
         }

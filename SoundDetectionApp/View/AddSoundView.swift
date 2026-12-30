@@ -57,24 +57,6 @@ struct AddSoundView: View {
                 .accessibilityLabel("رجوع")
 
                 Spacer()
-
-                Button {
-                    viewModel.playExplanation()
-                } label: {
-                    HStack(spacing: AppDesign.Spacing.medium) {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: AppDesign.FontSize.regular))
-                            .foregroundStyle(AppColors.teal)
-
-                        Text("شرح")
-                            .appFont(AppDesign.FontSize.small, weight: .semibold)
-                            .foregroundStyle(.black)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(minWidth: 88, minHeight: 44)
-                    .contentShape(Capsule())
-                    .glassEffect(.regular.interactive(), in: Capsule())
-                }
             }
         }
     }
@@ -168,7 +150,7 @@ struct AddSoundView: View {
                 Text("قوي")
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(AppColors.primaryText)
 
             Slider(value: $viewModel.strength)
                 .tint(teal)
