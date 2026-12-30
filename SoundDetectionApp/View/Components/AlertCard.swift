@@ -22,6 +22,10 @@ enum CardLayout {
     static let iconSize: CGFloat     = 20    // حجم الأيقونة
 
     static let toggleScale: CGFloat  = 0.78  // حجم التوقل
+
+    // المنطقة الآمنة حول التوقل (ما تفتح الإعدادات)
+    static let toggleSafeWidth: CGFloat  = 90   // عرضها من يسار الكرت
+    static let toggleSafeHeight: CGFloat = 80   // ارتفاعها من تحت الكرت
     static let stateSize: CGFloat    = 11    // حجم كلمة "مفعّل / متوقف" فوق التوقل
 
     // شكل التنبيه المتوقف
@@ -140,6 +144,7 @@ struct AlertCard: View {
                 .padding(.horizontal, 4)
                 .opacity(offLook.opacity)
 
+
             // ٢. مستطيل المقطع، يطلع بس للتنبيه اللي له مقطع
             if videoURL != nil {
                 videoArea
@@ -184,13 +189,28 @@ struct AlertCard: View {
                         .frame(width: 64 * CardLayout.toggleScale, height: 28 * CardLayout.toggleScale)
                 }
                 .opacity(isEditing ? 0.35 : 1)   // وقت التعديل: التوقل باهت لأنه مو المقصود
-                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(maxWidth: .infinity, minHeight: CardLayout.iconTileHeight, alignment: .trailing)
+                // منطقة آمنة حول التوقل: الضغط فيها ما يفتح الإعدادات
+                .contentShape(Rectangle())
+                .onTapGesture { }
             }
         }
         .padding(CardLayout.cardPadding)
+        // منطقة آمنة حول التوقل (تحت يسار): الضغط فيها ما يفتح الإعدادات
+        // كبري أو صغري المنطقة من CardLayout.toggleSafeWidth و toggleSafeHeight
+        .background(alignment: .bottomTrailing) {
+            Color.clear
+                .frame(width: CardLayout.toggleSafeWidth, height: CardLayout.toggleSafeHeight)
+                .contentShape(Rectangle())
+                .onTapGesture { }
+        }
         .background(AppColors.cardBackground,
                     in: RoundedRectangle(cornerRadius: CardLayout.cardRadius, style: .continuous))
         .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+        // الضغط على أي مكان في الكرت يفتح الإعدادات
+        // ما عدا: التوقل وما حوله، ومستطيل المقطع (يشغل المقطع)
+        .contentShape(RoundedRectangle(cornerRadius: CardLayout.cardRadius, style: .continuous))
+        .onTapGesture(perform: onSelect)
         .animation(.easeInOut(duration: 0.25), value: alert.isOn)   // التحول بين المفعّل والمتوقف ناعم
         .onAppear { preparePlayer() }
         // لما يخلص المقطع يرجع لأول لقطة ويطلع زر التشغيل
@@ -326,7 +346,8 @@ struct AlertTilePicture: View {
         "word_watchout": "exclamationmark.octagon.fill",
         "word_come": "hand.wave.fill",
         "word_help": "figure.fall",
-        "questionmark": "questionmark"
+        "questionmark": "questionmark",
+        "email": "envelope.fill"            // أيقونة الرسالة لتنبيه "إيميل جديد"
     ]
 
     var body: some View {
