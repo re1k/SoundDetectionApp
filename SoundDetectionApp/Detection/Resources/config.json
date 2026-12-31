@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 6,
  "fingerprints": "fingerprints.json (email)",
  "input": {
   "sample_rate": 16000,
@@ -17,7 +17,6 @@
    "alarm",
    "background",
    "call",
-   "doorbell",
    "email",
    "metro_door",
    "microwave"
@@ -31,8 +30,18 @@
    "cooldown_seconds": 600,
    "iqama_after_minutes": [
     10,
-    30
+    20
    ],
+   "prayer_time": {
+    "threshold": 0.8,
+    "frames": 2,
+    "window_minutes": [
+     -5,
+     25
+    ],
+    "method": "umm_al_qura",
+    "consecutive": 3
+   },
    "consecutive": 5
   },
   "microwave": {
@@ -44,12 +53,6 @@
    "threshold": 0.95,
    "frames": 2,
    "consecutive": 3
-  },
-  "doorbell": {
-   "threshold": 0.9,
-   "frames": 1,
-   "note": "weak",
-   "consecutive": 1
   },
   "metro_door": {
    "threshold": 0.85,

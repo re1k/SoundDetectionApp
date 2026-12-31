@@ -143,6 +143,7 @@ struct HomeView: View {
                 viewModel.seedIfNeeded(context: context, environment: environment)
                 renameMetroIfNeeded()
                 addEmailIfNeeded()
+                removeDoorbellIfNeeded()
             }
             // شريط "تراجع" تحت بعد الحذف
             .overlay(alignment: .bottom) {
@@ -165,6 +166,16 @@ struct HomeView: View {
         .matchedTransitionSource(id: alert.key, in: zoom)
 
         // بدون اهتزاز: الاهتزاز في iOS يعني "اسحب ورتب"، واحنا نبيه يضغط ويعدل
+    }
+
+    // MARK: - حذف جرس المنزل
+    // ينحذف مرة وحدة من الأجهزة اللي فيها التطبيق من قبل
+
+    private func removeDoorbellIfNeeded() {
+        let descriptor = FetchDescriptor<SoundAlert>(predicate: #Predicate { $0.key == "doorbell" })
+        guard let doorbell = try? context.fetch(descriptor).first else { return }
+        context.delete(doorbell)
+        try? context.save()
     }
 
     // MARK: - اسم المترو الجديد
