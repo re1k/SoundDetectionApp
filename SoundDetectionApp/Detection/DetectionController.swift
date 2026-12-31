@@ -54,6 +54,7 @@ final class DetectionController {
                     Task { @MainActor in self?.handle(key) }
                 })
             AlertSender.requestNotificationPermission()
+            PrayerLocation.shared.refresh()   // city for prayer times (Riyadh if not allowed)
             state = .listening
         } catch {
             state = .failed(error.localizedDescription)

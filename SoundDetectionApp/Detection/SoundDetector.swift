@@ -10,7 +10,7 @@ import Foundation
 
 nonisolated final class SoundDetector: @unchecked Sendable {
 
-    /// Model output name -> SoundAlert.key ("call" is split into adhan / iqama by prayer time).
+    /// Model output name -> SoundAlert.key ("call" is split into adhan / iqama, see callPhase).
     static let keyForModelSound: [String: String] = [
         "metro_door": "metro",
         "doorbell": "doorbell",
@@ -23,9 +23,11 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     var onAlert: (@Sendable (String) -> Void)?
     /// Is this SoundAlert.key switched on? Called on the inference queue.
     var isEnabled: @Sendable (String) -> Bool = { _ in true }
-    /// When the current adhan started: a call 10-30 min later is the iqama (no prayer-time API, v4).
+    /// When the current adhan started: a call 10-20 min later is the iqama.
     private var lastAdhanHeardAt: Date?
     private let iqamaWindow: ClosedRange<Double>
+    /// Minutes around each prayer time where the adhan rule relaxes (v5), nil for older configs.
+    private let prayerWindow: ClosedRange<Double>?
 
     private let capture: AudioCaptureManager
     private let runner: SoundModelRunner
@@ -43,8 +45,9 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         let config = try ModelConfig.load()
         engine = DecisionEngine(config: config)
         capture = AudioCaptureManager(hopSize: config.input.hop_samples)
-        let minutes = config.custom_rules["call"]?.iqama_after_minutes ?? [10, 30]
+        let minutes = config.custom_rules["call"]?.iqama_after_minutes ?? [10, 20]
         iqamaWindow = minutes[0]...minutes[1]
+        prayerWindow = config.custom_rules["call"]?.prayer_time.map { $0.window_minutes[0]...$0.window_minutes[1] }
         fingerprints = try? FingerprintMatcher()   // email; detection still runs without it
         alarmIndex = config.outputs.custom_scores.firstIndex(of: "alarm")
     }
@@ -85,6 +88,7 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         print("predict ms:", Date().timeIntervalSince(start) * 1000)
         
         let y = out.yamnet
+        let nearPrayer = prayerWindow.map { PrayerClock.shared.isNearPrayer(window: $0) } ?? false
         if y.count == 521 {
             // Speech or shouting opens the door for Voho
             if [0, 1, 2, 6, 9].contains(where: { y[$0] > 0.2 }) {
@@ -99,13 +103,14 @@ nonisolated final class SoundDetector: @unchecked Sendable {
                 DispatchQueue.main.async { self.onAlert?("doorbell") }
             }
             // For tuning
-            print("custom \(out.custom) | alarm \([382, 390, 391, 393, 394].map { y[$0] }.max()!) | bell \(max(y[349], y[350]))")
+            print("custom \(out.custom) | prayer \(nearPrayer) | alarm \([382, 390, 391, 393, 394].map { y[$0] }.max()!) | bell \(max(y[349], y[350]))")
         }
-        // v4: no prayer-time or motion conditions (user decision 2026-12-30), strict thresholds instead.
-        // Adhan vs iqama: a call 10-30 min after the adhan started is the iqama.
+        // v5 (user 2026-12-31): the adhan works all day at 0.95; near an Umm al-Qura prayer time
+        // (computed on the phone) it relaxes to 0.8. No motion condition.
+        // Adhan vs iqama: a call 10-20 min after the adhan started is the iqama.
         let phase = callPhase()
 
-        let alerts = engine.step(out, enabled: { [self] sound in
+        let alerts = engine.step(out, nearPrayer: nearPrayer, enabled: { [self] sound in
             switch sound {
             case "call":
                 // start of an adhan (none in the last 30 min): the iqama is 10-30 min after this
@@ -129,7 +134,7 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         }
     }
 
-    /// "iqama" if an adhan started 10-30 min ago, otherwise "adhan".
+    /// "iqama" if an adhan started 10-20 min ago, otherwise "adhan".
     private func callPhase(now: Date = .now) -> String {
         guard let last = lastAdhanHeardAt else { return "adhan" }
         return iqamaWindow.contains(now.timeIntervalSince(last) / 60) ? "iqama" : "adhan"
