@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>نستخدم مدينتك فقط لحساب أوقات الصلاة على الجهاز، فيصير تنبيه الأذان أدق وقت الصلاة. الموقع ما يُرسَل لأي مكان.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

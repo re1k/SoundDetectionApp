@@ -10,7 +10,7 @@
    ```
 
    This downloads `VohoModel.zip` from the
-   [`models-v1` release](https://github.com/re1k/SoundDetectionApp/releases/tag/models-v1),
+   [`VohoModel-v1` release](https://github.com/re1k/SoundDetectionApp/releases/tag/VohoModel-v1),
    verifies it, and unzips it into `SoundDetectionApp/VohoModel/`.
 3. Open `SoundDetectionApp.xcodeproj` in Xcode and run.
 

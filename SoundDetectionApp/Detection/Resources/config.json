@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 5,
  "fingerprints": "fingerprints.json (email)",
  "input": {
   "sample_rate": 16000,
@@ -31,8 +31,18 @@
    "cooldown_seconds": 600,
    "iqama_after_minutes": [
     10,
-    30
+    20
    ],
+   "prayer_time": {
+    "threshold": 0.8,
+    "frames": 2,
+    "window_minutes": [
+     -5,
+     25
+    ],
+    "method": "umm_al_qura",
+    "consecutive": 3
+   },
    "consecutive": 5
   },
   "microwave": {
