@@ -39,3 +39,25 @@ enum AlertIcon: Hashable {
         .symbol("envelope.fill")                        // 8 email
     ]
 }
+
+extension AlertIcon {
+    /// الاسم اللي يقرأه VoiceOver
+    var spokenName: String {
+        switch self {
+        case .trainDoor:
+            "المترو"
+        case .symbol(let name):
+            switch name {
+            case "person.wave.2.fill":                 "مناداة"
+            case "exclamationmark.triangle.fill":      "خطر"
+            case "washer.fill":                        "الغسالة"
+            case "microwave.fill":                     "الميكروويف"
+            case "bell.and.waves.left.and.right.fill": "جرس الباب"
+            case "car.fill":                           "سيارة"
+            case "mecca":                              "الأذان والإقامة"
+            case "envelope.fill":                      "إيميل"
+            default:                                   "أيقونة التنبيه"
+            }
+        }
+    }
+}

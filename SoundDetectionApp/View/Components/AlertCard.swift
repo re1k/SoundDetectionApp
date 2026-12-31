@@ -351,7 +351,35 @@ struct AlertTilePicture: View {
         "email": "envelope.fill"            // أيقونة الرسالة لتنبيه "إيميل جديد"
     ]
 
+    // الكلام اللي يقرأه VoiceOver لكل أيقونة
+    private let wordLabels = [
+        "word_mama": "ماما",
+        "word_baba": "بابا",
+        "word_watchout": "انتبه",
+        "word_come": "تعال",
+        "word_help": "مساعدة",
+        "questionmark": "علامة استفهام",
+        "email": "رسالة"
+    ]
+
+    private var spokenLabel: String {
+        if let photo, UIImage(data: photo) != nil { return "صورة من اختيارك" }
+        if let imageName {
+            if UIImage(named: imageName) != nil {
+                return wordLabels[imageName] ?? "صورة التنبيه"
+            }
+            if let word = wordLabels[imageName] { return word }
+        }
+        return icon.spokenName
+    }
     var body: some View {
+        picture
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spokenLabel)
+            .accessibilityAddTraits(.isImage)
+    }
+
+    @ViewBuilder private var picture: some View {
         if let photo, let image = UIImage(data: photo) {
             let side = size <= 34 ? size * 0.75 : size
 
@@ -374,3 +402,4 @@ struct AlertTilePicture: View {
         }
     }
 }
+

@@ -486,7 +486,7 @@ extension EditSoundView {
             }
             Button("إلغاء", role: .cancel) { }
         } message: {
-            Text("ما راح يوصلك هذا التنبيه بعد الحين.")
+            Text("لن يصل هذا التنبيه")
         }
     }
 }
