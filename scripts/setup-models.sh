@@ -4,7 +4,7 @@
 # Usage: ./scripts/setup-models.sh
 set -euo pipefail
 
-MODEL_URL="https://github.com/re1k/SoundDetectionApp/releases/download/models-v1/VohoModel.zip"
+MODEL_URL="https://github.com/re1k/SoundDetectionApp/releases/download/VohoModel-v1/VohoModel.zip"
 MODEL_SHA256="da2e80841089dad58660d1b2dc63273b726ef85a0c9816cb758423000e2c1328"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
