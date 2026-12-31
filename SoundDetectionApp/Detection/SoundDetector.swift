@@ -3,7 +3,7 @@
 //  SoundDetectionApp (Target: iPhone only)
 //
 //  Mic windows -> model -> decision rules -> onAlert(alertKey).
-//  alertKey is a SoundAlert.key: adhan, iqama, metro, doorbell, danger, microwave, email.
+//  alertKey is a SoundAlert.key: adhan, iqama, metro, danger, microwave, email (doorbell removed 2026-12-31).
 //
 
 import Foundation
@@ -13,7 +13,6 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     /// Model output name -> SoundAlert.key ("call" is split into adhan / iqama, see callPhase).
     static let keyForModelSound: [String: String] = [
         "metro_door": "metro",
-        "doorbell": "doorbell",
         "microwave": "microwave",
         "alarm": "danger",
         "email": "email",
@@ -33,8 +32,6 @@ nonisolated final class SoundDetector: @unchecked Sendable {
     private let runner: SoundModelRunner
     private let engine: DecisionEngine
     private let fingerprints: FingerprintMatcher?
-    private let alarmIndex: Int?
-    private var lastDoorbellAt = Date.distantPast
     private let inference = DispatchQueue(label: "sound.inference")
     private static let maxPending = 8   // ~2 s of audio waiting at most (0.25 s hop)
     private let pendingLock = NSLock()
@@ -49,7 +46,6 @@ nonisolated final class SoundDetector: @unchecked Sendable {
         iqamaWindow = minutes[0]...minutes[1]
         prayerWindow = config.custom_rules["call"]?.prayer_time.map { $0.window_minutes[0]...$0.window_minutes[1] }
         fingerprints = try? FingerprintMatcher()   // email; detection still runs without it
-        alarmIndex = config.outputs.custom_scores.firstIndex(of: "alarm")
     }
 
     func start() throws {
@@ -94,16 +90,8 @@ nonisolated final class SoundDetector: @unchecked Sendable {
             if [0, 1, 2, 6, 9].contains(where: { y[$0] > 0.2 }) {
                 NameSpotter.shared.speechDetected()
             }
-            // YAMNet's own doorbell classes, as a backup. Not while the model hears an alarm: the Saudi
-            // alert beeps reach bell > 0.3 in 14% of noisy alarm clips (7% with this check), never microwave.
-            let alarmNow = alarmIndex.map { $0 < out.custom.count ? out.custom[$0] : 0 } ?? 0
-            if max(y[349], y[350]) > 0.3, alarmNow < 0.5, isEnabled("doorbell"),
-               Date().timeIntervalSince(lastDoorbellAt) > 60 {
-                lastDoorbellAt = .now
-                DispatchQueue.main.async { self.onAlert?("doorbell") }
-            }
             // For tuning
-            print("custom \(out.custom) | prayer \(nearPrayer) | alarm \([382, 390, 391, 393, 394].map { y[$0] }.max()!) | bell \(max(y[349], y[350]))")
+            print("custom \(out.custom) | prayer \(nearPrayer) | alarm \([382, 390, 391, 393, 394].map { y[$0] }.max()!)")
         }
         // v5 (user 2026-12-31): the adhan works all day at 0.95; near an Umm al-Qura prayer time
         // (computed on the phone) it relaxes to 0.8. No motion condition.
@@ -126,10 +114,6 @@ nonisolated final class SoundDetector: @unchecked Sendable {
 
         for alert in alerts {
             let key = alert.sound == "call" ? phase : (Self.keyForModelSound[alert.sound] ?? alert.sound)
-            if key == "doorbell" {
-                if Date().timeIntervalSince(lastDoorbellAt) < 60 { continue }
-                lastDoorbellAt = .now
-            }
             DispatchQueue.main.async { self.onAlert?(key) }
         }
     }

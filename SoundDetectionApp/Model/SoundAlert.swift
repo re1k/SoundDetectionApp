@@ -41,15 +41,18 @@ final class SoundAlert {
         AlertIcon.all.indices.contains(iconIndex) ? AlertIcon.all[iconIndex] : AlertIcon.all[0]
     }
 
+    /// Default alerts that were taken out of the app; saved copies are deleted (HomeViewModel.seedIfNeeded)
+    static let retiredKeys: Set<String> = ["doorbell"]   // 2026-12-31: user removed the doorbell
+
     // The alerts the app starts with
     static func defaults() -> [SoundAlert] {
         [
             SoundAlert(key: "adhan", name: "وقت الأذان", theme: .yellow, sortOrder: 0, iconIndex: 7),
             SoundAlert(key: "iqama", name: "وقت الإقامة", theme: .green, sortOrder: 1, iconIndex: 7),
             SoundAlert(key: "metro", name: "أبواب القطار تُغلق", theme: .purple, sortOrder: 2, iconIndex: 4),
-            SoundAlert(key: "danger", name: "الإنذار المبكر", theme: .red, sortOrder: 4, iconIndex: 1),
-            SoundAlert(key: "microwave", name: "المايكرويف", theme: .gray, sortOrder: 5, iconIndex: 3),
-            SoundAlert(key: "email", name: "إيميل جديد", theme: .blue, sortOrder: 6, iconIndex: 8)
+            SoundAlert(key: "danger", name: "الإنذار المبكر", theme: .red, sortOrder: 3, iconIndex: 1),
+            SoundAlert(key: "microwave", name: "المايكرويف", theme: .gray, sortOrder: 4, iconIndex: 3),
+            SoundAlert(key: "email", name: "إيميل جديد", theme: .blue, sortOrder: 5, iconIndex: 8)
         ]
     }
 }
