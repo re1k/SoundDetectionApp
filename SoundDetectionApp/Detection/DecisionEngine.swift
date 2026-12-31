@@ -14,6 +14,12 @@ nonisolated struct ModelConfig: Decodable {
         let consecutive: Int
         let cooldown_seconds: Double?
         let iqama_after_minutes: [Double]?   // call only (v4)
+        let prayer_time: PrayerRule?         // call only (v5): relaxed rule near a prayer time
+    }
+    struct PrayerRule: Decodable {
+        let threshold: Float
+        let consecutive: Int
+        let window_minutes: [Double]         // e.g. [-5, 25] around each Umm al-Qura prayer time
     }
     struct AlarmRule: Decodable {
         struct Suppress: Decodable { let `class`: String; let above: Float }
@@ -40,7 +46,7 @@ nonisolated struct ModelConfig: Decodable {
     }
 }
 
-/// Model sound keys (v4): "call", "metro_door", "microwave", "doorbell", "alarm".
+/// Model sound keys (v4/v5): "call", "metro_door", "microwave", "doorbell", "alarm".
 /// `consecutive` counts windows at config.input.hop_samples (0.25 s).
 nonisolated final class DecisionEngine {
 
@@ -50,9 +56,10 @@ nonisolated final class DecisionEngine {
 
     init(config: ModelConfig) { self.config = config }
 
-    /// `enabled` decides per sound whether it may alert right now
-    /// (user toggle + context: prayer time for call, metro for metro_door).
-    func step(_ out: ModelOutput, enabled: (String) -> Bool, now: Date = .now) -> [(sound: String, score: Float)] {
+    /// `enabled` decides per sound whether it may alert right now (the user's toggle).
+    /// `nearPrayer`: a rule with a `prayer_time` part uses that (lower) threshold instead (v5).
+    func step(_ out: ModelOutput, nearPrayer: Bool = false, enabled: (String) -> Bool,
+              now: Date = .now) -> [(sound: String, score: Float)] {
         var scores: [String: Float] = [:]
         for (i, name) in config.outputs.custom_scores.enumerated() where i < out.custom.count {
             scores[name] = out.custom[i]
@@ -61,9 +68,10 @@ nonisolated final class DecisionEngine {
 
         for (sound, rule) in config.custom_rules {
             let s = scores[sound] ?? 0
-            let hit = s > rule.threshold
+            let relaxed = nearPrayer ? rule.prayer_time : nil
+            let hit = s > (relaxed?.threshold ?? rule.threshold)
             streak[sound] = hit ? (streak[sound] ?? 0) + 1 : 0
-            if hit && streak[sound]! >= rule.consecutive { hits.append((sound, s)) }
+            if hit && streak[sound]! >= (relaxed?.consecutive ?? rule.consecutive) { hits.append((sound, s)) }
         }
 
         // v2 models only: alarm from YAMNet's own classes, muted while the adhan is likely.
