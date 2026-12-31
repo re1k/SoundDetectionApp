@@ -21,10 +21,13 @@ final class HomeViewModel {
         do {
             let existing = try context.fetch(FetchDescriptor<SoundAlert>())
             if !existing.isEmpty {
+                // Default alerts that were removed (doorbell, 2026-12-31) go away on devices that saved them
+                let retired = existing.filter { SoundAlert.retiredKeys.contains($0.key) }
+                retired.forEach { context.delete($0) }
                 // Later app versions add default alerts (e.g. email): add only the missing ones
                 let have = Set(existing.map(\.key))
                 let missing = SoundAlert.defaults().filter { !have.contains($0.key) }
-                guard !missing.isEmpty else { return }
+                guard !missing.isEmpty || !retired.isEmpty else { return }
                 missing.forEach { context.insert($0) }
                 try context.save()
                 return

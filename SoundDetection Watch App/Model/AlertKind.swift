@@ -4,7 +4,7 @@ import SwiftUI
 // All the alerts, with their normal look.
 // The names must match the `key` values on the phone.
 enum AlertKind: String, CaseIterable, Identifiable {
-    case adhan, iqama, metro, calling, doorbell, danger, microwave, email
+    case adhan, iqama, metro, calling, danger, microwave, email
 
     var id: String { rawValue }
 
@@ -14,7 +14,6 @@ enum AlertKind: String, CaseIterable, Identifiable {
         case .iqama:     "وقت الإقامة"
         case .metro:     "أبواب القطار تُغلق"
         case .calling:   "شخص يناديك"
-        case .doorbell:  "جرس المنزل"
         case .danger:    "الإنذار المبكر"
         case .microwave: "المايكرويف"
         case .email:     "إيميل جديد"
@@ -28,7 +27,6 @@ enum AlertKind: String, CaseIterable, Identifiable {
         case .iqama:     AppColors.green
         case .metro:     AppColors.purple
         case .calling:   AppColors.blue
-        case .doorbell:  AppColors.orange
         case .danger:    AppColors.red
         case .microwave: AppColors.gray
         case .email:     AppColors.blue
@@ -41,7 +39,6 @@ enum AlertKind: String, CaseIterable, Identifiable {
         case .iqama:     AppColors.greenIcon
         case .metro:     AppColors.purpleIcon
         case .calling:   AppColors.blueIcon
-        case .doorbell:  AppColors.orangeIcon
         case .danger:    AppColors.redIcon
         case .microwave: AppColors.grayIcon
         case .email:     AppColors.blueIcon
@@ -53,7 +50,6 @@ enum AlertKind: String, CaseIterable, Identifiable {
         case .adhan, .iqama: .symbol("mecca")
         case .metro:         .trainDoor
         case .calling:       .symbol("person.wave.2.fill")
-        case .doorbell:      .symbol("bell.and.waves.left.and.right.fill")
         case .danger:        .symbol("exclamationmark.triangle.fill")
         case .microwave:     .symbol("microwave.fill")
         case .email:         .symbol("envelope.fill")
@@ -65,7 +61,7 @@ enum AlertKind: String, CaseIterable, Identifiable {
         switch self {
         case .danger:                        5
         case .metro:                         3
-        case .calling, .doorbell, .microwave, .email: 2
+        case .calling, .microwave, .email: 2
         case .adhan, .iqama:                 1
         }
     }

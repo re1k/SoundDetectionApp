@@ -33,7 +33,7 @@ nonisolated struct ModelConfig: Decodable {
 
     let input: Input
     let outputs: Outputs
-    let custom_rules: [String: Rule]   // v4: call, microwave, alarm, doorbell, metro_door (email = fingerprint)
+    let custom_rules: [String: Rule]   // v6: call, microwave, alarm, metro_door (email = fingerprint)
     let yamnet_alarm: AlarmRule?       // v2 only (YAMNet's own alarm classes); absent since v3
     let cooldown_seconds: Double
 
@@ -46,7 +46,7 @@ nonisolated struct ModelConfig: Decodable {
     }
 }
 
-/// Model sound keys (v4/v5): "call", "metro_door", "microwave", "doorbell", "alarm".
+/// Model sound keys (v6): "call", "metro_door", "microwave", "alarm".
 /// `consecutive` counts windows at config.input.hop_samples (0.25 s).
 nonisolated final class DecisionEngine {
 
